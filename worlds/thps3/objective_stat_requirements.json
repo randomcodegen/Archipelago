@@ -92,7 +92,7 @@
       "Pro Score": {"all": ["Manual Tricks"], "any": ["Grind Tricks", {"all": ["Reverts"], "any": ["Grab Tricks", "Lip Tricks", "Flip Tricks"]}]},
       "Sick Score": {"all": ["Manual Tricks"], "any": ["Grind Tricks", {"all": ["Reverts"], "any": ["Grab Tricks", "Lip Tricks", "Flip Tricks"]}]},
       "Trick Spot": {
-        "street": ["Flip Tricks"],
+        "street": [{"all": ["Flip Tricks", "Grind Tricks"]}],
         "vert": ["Grab Tricks"]
       },
       "Secret Tape": {"all": ["Grind Tricks", {"goal_id": 6}]},

@@ -233,6 +233,13 @@ def _grouped_for_player(world) -> Dict[str, List[str]]:
         grouped[REGION_GREAT_PALACE].remove(GP_OUTSIDE_LOCATION)
         grouped.setdefault(_gp_tile_parent, []).append(GP_OUTSIDE_LOCATION)
 
+    # caves moved by entrance shuffle on non-procedural maps join their new entrance's region
+    for name, region in getattr(world, "cave_regions", {}).items():
+        for names in grouped.values():
+            if name in names:
+                names.remove(name)
+        grouped[region].append(name)
+
     if not world.options.randomize_town_locations.value:
         return grouped
     # Strip interiors from every shuffled town region
@@ -255,7 +262,7 @@ def create_regions(world, player: int):
     multiworld = world.multiworld
     grouped = _grouped_for_player(world)
 
-    # Expose the per-seed random subset of Kakusu chosen
+    # Kakusu checks picked for this seed
     selected_kakusu = {
         KAKUSU_LOCATION_NAMES[i - 1] for i in world.kakusu_selected_indices
     }
@@ -361,7 +368,8 @@ def connect_regions(world, player: int):
     _connect(world, player, REGION_SARIA, REGION_MIDORO_FIELD)
 
     # Mido fast travel to Saria
-    _connect(world, player, REGION_MIDO, REGION_SARIA, "Mido to Saria Fast Travel")
+    if not world.options.disable_town_tunnels.value:
+        _connect(world, player, REGION_MIDO, REGION_SARIA, "Mido to Saria Fast Travel")
 
     # Z1 Area → Mido directly via the Fire-Vines Cave
     _connect(world, player, REGION_Z1_AREA, REGION_MIDO, "Z1 Area → Mido via Fire Cave")

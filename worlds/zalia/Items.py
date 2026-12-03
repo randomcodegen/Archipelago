@@ -132,7 +132,7 @@ def _load_data() -> Tuple[
         raise FileNotFoundError("Data file not found: data/zalia_data.json")
     data = json.loads(raw)
 
-    # Count instances from the data file for variable-count
+    # count the variable items (container pieces, dolls, P-Bags) in the data file
     heart_count = sum(
         1 for loc in data.get("locations", []) if loc.get("item_type") == "_HEART"
     )

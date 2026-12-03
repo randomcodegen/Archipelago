@@ -18,7 +18,23 @@ class ZALiAWeb(WebWorld):
         "setup/en",
         ["Rando"],
     )
-    tutorials = [setup_en]
+    overworld_en = Tutorial(
+        "Overworld Guide",
+        "Vanilla, native and procedural maps, plus cave shuffle.",
+        "English",
+        "overworld.md",
+        "overworld/en",
+        ["Rando"],
+    )
+    room_shuffle_en = Tutorial(
+        "Room Shuffle Guide",
+        "How dungeon, town and wilderness rooms get shuffled.",
+        "English",
+        "room_shuffle.md",
+        "room_shuffle/en",
+        ["Rando"],
+    )
+    tutorials = [setup_en, overworld_en, room_shuffle_en]
     options_presets = Options.presets
     option_groups = Options.groups
 
@@ -30,6 +46,7 @@ class ZALiAWorld(World):
     explicit_indirect_conditions = False
 
     topology_present = False
+    ut_can_gen_without_yaml = True
 
     item_name_to_id = {
         key: value.code
@@ -57,7 +74,7 @@ class ZALiAWorld(World):
 
     def __init__(self, multiworld, player: int):
         super().__init__(multiworld, player)
-        # UT re-gen: recover the original gen seed from
+        # Universal Tracker regen: reuse the original seed from slot data
 
         import random
 
@@ -79,23 +96,32 @@ class ZALiAWorld(World):
             if opt_type is not None:
                 setattr(self.options, key, opt_type.from_any(value))
 
-    def interpret_slot_data(self, slot_data: Dict[str, Any]) -> Dict[str, Any]:
-        """Universal Tracker hook. Returns the full slot_data so the
-        tracker re-generates this world with re_gen_passthrough set to it."""
-        self._restore_options_from_slot_data(slot_data)
+    @staticmethod
+    def interpret_slot_data(slot_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Pass server slot data to generate_early"""
         return slot_data
 
     def generate_early(self) -> None:
-        # UT re-gen:
+        # Universal Tracker regen: restore the seed's options
         passthrough = getattr(self.multiworld, "re_gen_passthrough", {}).get(
             GAME_NAME, None
         )
         if isinstance(passthrough, dict):
             self._restore_options_from_slot_data(passthrough)
 
+        from .Overworld import prepare_world as prepare_overworld
+
+        prepare_overworld(self)
+        from .RoomShuffle import prepare_world
+
+        prepare_world(self)
+
         # Town shuffle
         self.town_position: dict = {t: t for t in TOWN_POSITIONS}
-        if self.options.randomize_town_locations.value:
+        if (
+            self.options.randomize_town_locations.value
+            and self.options.randomize_overworld.value != 2
+        ):
             # Bulblin is fixed (not in SHUFFLE_TOWNS)
             shuffled = list(SHUFFLE_TOWNS)
             self.random.shuffle(shuffled)
@@ -115,7 +141,10 @@ class ZALiAWorld(World):
 
         positions = list(DUNGEON_POSITION_PARENT.keys())
         shuffled_dungeons = list(positions)
-        if self.options.randomize_dungeon_locations.value:
+        if (
+            self.options.randomize_dungeon_locations.value
+            and self.options.randomize_overworld.value != 2
+        ):
             self.random.shuffle(shuffled_dungeons)
         self.dungeon_to_parent = {
             dungeon: DUNGEON_POSITION_PARENT[pos]
@@ -157,7 +186,7 @@ class ZALiAWorld(World):
             self.random.sample(range(1, len(KAKUSU_LOCATION_NAMES) + 1), _kakusu_count)
         )
 
-    # Tier groups + per-sequence anchor, mirroring gml
+    # spell sequence puzzles, as in the game: a fixed anchor spell plus picks from these groups
     _SPELL_SEQ_COUNT: int = 3
     _SPELL_SEQ_GROUP1 = (SPELL_PROTECT, SPELL_JUMP, SPELL_FIRE)
     _SPELL_SEQ_GROUP2 = (SPELL_HEAL, SPELL_FAIRY)
@@ -348,8 +377,7 @@ class ZALiAWorld(World):
 
     def create_item(self, name: str) -> Items.ZALiAItem:
         item = Items.item_dict[name].create_item(self.player)
-        # The Bottle is only a useful item in quest 1
-        # but in quest 2 its progression
+        # Bottle: useful in Quest 1, progression in Quest 2
         if (
             name == ITEM_BOTTLE
             and self.options.starting_quest.value
@@ -366,6 +394,23 @@ class ZALiAWorld(World):
         from .Rules import set_rules
 
         set_rules(self)
+        if self.options.randomize_overworld.value == 2:
+            from .Overworld import apply_procedural_rules
+
+            apply_procedural_rules(self)
+        elif (
+            self.room_shuffle_settings["room_shuffle_type"]
+            and self.room_shuffle_settings["room_shuffle_percent"]
+        ):
+            from .RoomLogic import validate_and_apply
+
+            validate_and_apply(self)
+
+    @classmethod
+    def stage_write_spoiler(cls, multiworld, spoiler_handle):
+        from .OverworldProgression import write_progression_spoilers
+
+        write_progression_spoilers(multiworld, spoiler_handle)
 
     def extend_hint_information(self, hint_data: Dict[int, Dict[int, str]]) -> None:
         """Attach "<content> @ <tile>" context to relocated palace/dungeon and town checks.
@@ -374,6 +419,27 @@ class ZALiAWorld(World):
         from .Regions import INTERIOR_TOWN_LOCATIONS
 
         info: Dict[int, str] = {}
+
+        if getattr(self, "room_nodes", None):
+            from .RoomLogic import anchor_region, PALACES
+
+            inverse = {v: k for k, v in self.room_layout.items()}
+            for loc in self.multiworld.get_locations(self.player):
+                if loc.address is None or not loc.parent_region.name.startswith(
+                    ("RoomItem:", "RoomEvent:")
+                ):
+                    continue
+                rid = loc.parent_region.name.split(":")[1]
+                position = inverse.get(rid, rid)
+                room = self.room_catalog["rooms"][position]
+                context = anchor_region(self, room)
+                if room["area"] in PALACES:
+                    tile = self.dungeon_position.get(context, context)
+                    if tile != context:
+                        context += " @ " + tile
+                info[loc.address] = context + ": " + position
+            hint_data[self.player] = info
+            return
 
         # Palaces: label every check in a relocated palace
         for content_region in self.dungeon_to_parent:
@@ -409,6 +475,7 @@ class ZALiAWorld(World):
             "randomize_item_locations",
             "randomize_pbag_locations",
             "randomize_key_locations",
+            "randomize_allkey_location",
             "shuffle_spells_among_wise_men",
             "randomize_spell_locations",
             "randomize_spell_cost",
@@ -428,11 +495,22 @@ class ZALiAWorld(World):
             "randomize_xp",
             "randomize_palette",
             "randomize_dungeon_tileset",
-            "randomize_dungeon_rooms",
             "randomize_dungeon_locations",
             "randomize_dungeon_boss",
             "boss_item_locations",
             "randomize_town_locations",
+            "randomize_overworld",
+            "death_mountain_layout",
+            "maze_island_layout",
+            "entrance_shuffle",
+            "entrance_shuffle_preserve_gates",
+            "overworld_west_style",
+            "overworld_east_style",
+            "overworld_death_mountain_style",
+            "overworld_maze_island_style",
+            "overworld_climate",
+            "overworld_opening",
+            "overworld_encounter_scaling",
             "force_quit_penalty",
             "starting_quest",
             "starting_attack_level",
@@ -442,6 +520,14 @@ class ZALiAWorld(World):
             "kakusu_individual_location_count",
             "crystals_required_count",
         )
+        from .RoomShuffle import options_as_slot_data
+
+        slot_data.update(options_as_slot_data(self.options))
+        from .RoomShuffle import layout_slot_data
+
+        slot_data.update(layout_slot_data(self))
+        slot_data["overworld_layout"] = self.overworld_json
+
         # Store seed for UT re-gen passthrough
         slot_data["ut_seed"] = self._ut_seed
         # Legacy seed for game-side gen (matches GML rando)
@@ -450,9 +536,7 @@ class ZALiAWorld(World):
         # Lets the client verify its live loc table
         slot_data["location_data_checksum"] = Locations.LOCATION_DATA_CHECKSUM
 
-        # Per-seed set of created ZALiA locations.
-        # Each hex character stores four consecutive
-        # catalog locations, least-significant bit first.
+        # which catalog locations exist in this seed, as hex. each digit holds 4, lowest bit first
         _created_offsets = {
             loc.address - BASE_ID
             for loc in self.multiworld.get_locations(self.player)
@@ -477,11 +561,16 @@ class ZALiAWorld(World):
         slot_data["location_catalog_size"] = _catalog_size
         slot_data["created_location_bits"] = "".join(_created_nibbles)
 
-        from .MapLogic import export_map_logic
-        slot_data["map_logic"] = json.dumps(export_map_logic(self), separators=(",", ":"))
+        from .MapLogic import export_map_logic, serialize_map_logic
 
-        # The GML client needs authoritative ids for the seven virtual boss checks,
-        # which are not represented by native GML location records.
+        slot_data["map_logic"] = serialize_map_logic(export_map_logic(self))
+        from .MapMarkers import export_map_markers
+
+        markers = export_map_markers(self)
+        if markers is not None:
+            slot_data["map_markers"] = json.dumps(markers, separators=(",", ":"))
+
+        # the game has no location records for the 7 boss checks, so send their ids
         slot_data["boss_item_location_ids"] = json.dumps(
             {
                 str(dungeon_num): self.location_name_to_id[location_name]
@@ -530,8 +619,7 @@ class ZALiAWorld(World):
                     slot_data["zelda_hint_item"] = _zelda_target
                     slot_data["zelda_hint_location"] = loc.name
                     slot_data["zelda_hint_player"] = loc.player
-                    # loc id within its owning world.
-                    # When the target sits in other worlds, hint system is used.
+                    # id in the location's own world. other worlds are hinted via CreateHints
                     slot_data["zelda_hint_location_id"] = loc.address
                     break
 

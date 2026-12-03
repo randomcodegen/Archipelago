@@ -34,7 +34,7 @@ def main() -> None:
     temporary = output.with_suffix(".apworld.tmp")
 
     with ZipFile(temporary, "w", ZIP_DEFLATED, compresslevel=9) as archive:
-        archive.writestr("zalia/archipelago.json", json.dumps(manifest))
+        archive.writestr("archipelago.json", json.dumps(manifest))
         for path in sorted(WORLD.rglob("*")):
             if not path.is_file():
                 continue
@@ -55,7 +55,7 @@ def main() -> None:
     with ZipFile(temporary) as archive:
         if archive.testzip() is not None:
             raise RuntimeError("Built apworld failed ZIP integrity check.")
-        if json.loads(archive.read("zalia/archipelago.json")) != manifest:
+        if json.loads(archive.read("archipelago.json")) != manifest:
             raise RuntimeError(
                 "Built apworld manifest does not match the requested version."
             )

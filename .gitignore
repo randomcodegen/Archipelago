@@ -206,3 +206,5 @@ __pycache_check_backup/
 debug_zalia*
 worlds/zalia/.apignore
 Start-ZaliaTestServer.ps1
+
+/local/

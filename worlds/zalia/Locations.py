@@ -18,7 +18,7 @@ from .Items import (
 # Set by _load_data()
 LOCATION_DATA_CHECKSUM: Optional[str] = None
 
-# raw JSON description -> new (palace-prefixed) loc
+# raw JSON name -> palace-prefixed name
 LOCATION_NAME_ALIASES: Dict[str, str] = {}
 
 # _Palc<letter>_ room-name prefix -> palace tag
@@ -129,7 +129,7 @@ def _load_data() -> Dict[str, LocData]:
             and raw_name.startswith("Kakusu ")
             and raw_name[7:].isdigit()
         ):
-            # Individual Kakusu checks: swap the numbered placeholder
+            # "Kakusu N" placeholder -> its real Kakusu check name
             _idx = int(raw_name[7:])
             if 1 <= _idx <= len(KAKUSU_LOCATION_NAMES):
                 name = KAKUSU_LOCATION_NAMES[_idx - 1]
@@ -368,10 +368,11 @@ location_dict_events: Dict[str, LocData] = {
 
 
 def location_in_quest(loc_name: str, quest: int) -> bool:
-    """True if `loc_name` should be created for the given starting quest (1 or 2).
-    Locations tagged for both quests ("12"), untagged, or not in the datapackage
-    (crystals, boss items, events) count as present. Only the quest-specific
-    exports ("01"/"02") are filtered out for the other quest."""
+    """True if loc_name exists in the starting quest (1 or 2).
+
+    Only locations tagged "01" or "02" belong to one quest.
+    Everything else exists in both, including crystals, boss items and events.
+    """
     ld = location_dict.get(loc_name)
     if ld is None:
         return True

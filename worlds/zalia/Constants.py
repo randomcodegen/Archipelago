@@ -4,7 +4,7 @@ BASE_ID: int = 0x005A414C4941  # ZALIA
 # Filler item names
 FILLER_ITEM_PBAG: str = "P-Bag"
 
-# Useful items (permanent upgrades, multiple copies exist
+# Useful items: permanent upgrades with several copies
 ITEM_CONTAINER_HP: str = "Container Piece (HP)"
 ITEM_CONTAINER_MP: str = "Container Piece (MP)"
 ITEM_1UP_DOLL: str = "1-Up Doll"
@@ -129,8 +129,8 @@ TOWN_POSITION_PARENT: dict = {
     "Saria": REGION_MIDORO_FIELD,
     "Mido": REGION_MIDORO_FIELD,
     "Nabooru": REGION_EAST,
-    "Darunia": REGION_EAST,  # GML STR_Darunia == can_reach_DaruniaField ==
-    "New Kasuto": REGION_EAST,  # GML STR_New_Kasuto adds
+    "Darunia": REGION_EAST,  # GML STR_Darunia
+    "New Kasuto": REGION_EAST,  # GML STR_New_Kasuto. its terrain rule is in Rules.py
     "Old Kasuto": REGION_KASUTO_AREA,  # GML STR_Old_Kasuto == can_reach_KasutoArea
     "Bulblin": REGION_EAST,
 }
@@ -235,7 +235,7 @@ DUNGEON_POSITION_PARENT: dict = {
     REGION_GREAT_PALACE: REGION_CRYSTAL_HOLDER,
 }
 
-# Per-loc key thresholds (moves key check from entrance to
+# keys needed per location when keys are shuffled. None = no key
 
 
 LOCATION_KEY_REQS: dict = {
@@ -254,7 +254,7 @@ LOCATION_KEY_REQS: dict = {
     "P2 Key 4": None,
     "P2 Container Piece location": (KEY_MIDORO, 1),
     "P2 Item location": (KEY_MIDORO, 4),
-    # Three keys cover competing locked-door routes without key-spending lockouts.
+    # 3 keys, so either locked-door route works without getting stuck
     "PBag: P2 falling-block room": (KEY_MIDORO, 3),
     "PBag: P2 Iron Knuckle room": (KEY_MIDORO, 3),
     # ---- Island Palace (4 keys) ----

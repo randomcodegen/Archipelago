@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
 
 def add_rule(spot, rule):
-    # Keep combined rule source in the APWorld for map export on frozen AP builds.
+    # own copy, so map export can read the combined rule's source on frozen AP builds
     old_rule = spot.access_rule
     if old_rule is Location.access_rule or old_rule is Entrance.access_rule:
         spot.access_rule = rule
@@ -202,15 +202,15 @@ def set_rules(world: "ZALiAWorld"):
         REGION_MIDORO_PALACE: None,  # GML: just Rando_can_reach_MidoroField()
         # Every Island Palace check passes the fast-falling block room.
         REGION_ISLAND_PALACE: lambda state: _has(state, ITEM_GLOVE),
-        REGION_MAZE_PALACE: None,  # REFLECT only needed for the boss/item, not
-        # Palace on the Sea: BOOTS (ocean walk to the tile) is a
+        REGION_MAZE_PALACE: None,  # REFLECT only for the boss and item, not every check
+        # Palace on the Sea: BOOTS is a tile rule, see position_access_rules
         REGION_PALACE_ON_THE_SEA: None,
-        # Three Eye's FLUTE (reveals the hidden palace on the overworld)
+        # Three Eye Rock: FLUTE reveals the tile, see position_access_rules
         REGION_THREE_EYE_PALACE: None,
         REGION_GREAT_PALACE: None,  # handled below with crystal count
     }
 
-    # Cap at 6 (only 6 palace crystals exist; the Great Palace
+    # only 6 crystals exist
     required_crystals = min(world.options.crystals_required_count.value, 6)
     palace_crystals = CRYSTAL_ITEMS
 
@@ -221,7 +221,7 @@ def set_rules(world: "ZALiAWorld"):
         base_rule = DUNGEON_BASE_RULES[dungeon_region]
         ent_name = f"{parent_region} → {dungeon_region}"
         if dungeon_region == REGION_GREAT_PALACE:
-            # Great Palace CONTENT: the crystal goal follows the
+            # crystals gate the Great Palace content, wherever it sits
 
             if required_crystals > 0:
                 set_rule(world.get_entrance(ent_name), _has_crystals)
@@ -313,7 +313,7 @@ def set_rules(world: "ZALiAWorld"):
             ),
         )
 
-    # Obscurity — soft-deprioritize obscure locs if option is set
+    # limit_obscure_locations: randomly keep progression out of obscure locs
     if world.options.limit_obscure_locations.value:
         # obscurity tier -> chance the loc is excluded
         OBSCURITY_EXCLUDE_CHANCE = {2: 0.70, 3: 0.90}
@@ -347,7 +347,7 @@ def set_rules(world: "ZALiAWorld"):
         lambda state: _has(state, ITEM_HAMMER),
     )
 
-    # New Kasuto POSITION terrain — GML case STR_New_Kasuto:
+    # reaching the New Kasuto tile (GML STR_New_Kasuto)
     for entrance in multiworld.get_region(REGION_NEW_KASUTO, player).entrances:
         add_rule(
             entrance,
@@ -360,7 +360,7 @@ def set_rules(world: "ZALiAWorld"):
             ),
         )
 
-    # CROSS — the position hosting Old Kasuto needs CROSS
+    # whichever tile hosts Old Kasuto needs CROSS
     _old_kasuto_position = world.town_position["Old Kasuto"]
     _old_kasuto_region = TOWN_TO_REGION[_old_kasuto_position]
     for entrance in multiworld.get_region(_old_kasuto_region, player).entrances:
@@ -453,7 +453,7 @@ def set_rules(world: "ZALiAWorld"):
     if loc:
         loc.access_rule = lambda state: _dark_room_ok(state, 1)
 
-    # --- FLOWER loc -- MorugeSwamp + HAMMER + dark >= + jump/fairy
+    # --- FLOWER loc -- HAMMER + dark >= 2 + JUMP/FAIRY
     loc = _gloc("FLOWER location")
     if loc:
         loc.access_rule = lambda state: (
@@ -485,10 +485,11 @@ def set_rules(world: "ZALiAWorld"):
     # --- Death Mtn Maze Container Piece (MAGIC) -- dark >= 2
     loc = _gloc("Death Mtn Maze Container Piece location (MAGIC)")
     if loc:
-        loc.access_rule = lambda state: _dark_room_ok(state, 2)
+        loc.access_rule = lambda state: _dark_room_ok(state, 2) and _any(
+            state, SPELL_JUMP, SPELL_FAIRY
+        )
 
-    # --- Death Mtn 1up -- dark >= 2 (light only, no JUMP/FAIRY in hard logic)
-    # has a precise jump
+    # --- Death Mtn 1up -- dark >= 2 + JUMP/FAIRY (hard logic: a precise jump instead)
     loc = _gloc("Death Mtn 1up location")
     if loc:
         loc.access_rule = lambda state: _dark_room_ok(state, 2) and (
@@ -739,14 +740,14 @@ def set_rules(world: "ZALiAWorld"):
     if loc:
         loc.access_rule = lambda state: _has(state, SKILL_STAB_DOWN)
 
-    # New Kasuto town interiors carry NO content-side terrain
+    # New Kasuto interiors: no rule here, its terrain rule is on the tile
 
     # Old Kasuto magic piece -- CROSS
     loc = _gloc("Old Kasuto magic piece location")
     if loc:
         loc.access_rule = lambda state: _has(state, ITEM_CROSS)
 
-    # Kakusu Reward Area (SWORD + PBag) -- X-task gating
+    # Kakusu checks and the Kakusu reward (SWORD + PBag)
     def _reach(state: CollectionState, region: str) -> bool:
         return state.can_reach_region(region, player)
 
@@ -1064,9 +1065,9 @@ def set_rules(world: "ZALiAWorld"):
     # --- Palace 5 (Palace on the Sea) ---
 
     _add_loc_rule(_gloc("P5 Key 2"), lambda state: _any(state, SPELL_JUMP, ITEM_GLOVE))
-    # Key 3 ($0F): FAIRY + 1 key + JUMP (threshold in
+    # Key 3 ($0F): FAIRY + 1 key + JUMP. key count is in LOCATION_KEY_REQS
     _add_loc_rule(_gloc("P5 Key 3"), lambda state: _has(state, SPELL_JUMP))
-    # Key 4 ($13): FAIRY + 1 key + JUMP (threshold in
+    # Key 4 ($13): FAIRY + 1 key + JUMP. key count is in LOCATION_KEY_REQS
     _add_loc_rule(_gloc("P5 Key 4"), lambda state: _has(state, SPELL_JUMP))
     _add_loc_rule(_gloc("PBag: P5 Entrance"), lambda state: _has(state, SPELL_JUMP))
     if _keys:
@@ -1127,7 +1128,7 @@ def set_rules(world: "ZALiAWorld"):
     )
     _add_loc_rule(
         _gloc("PBag: Room below Kakusu room"),
-        lambda state: _all(state, SPELL_FAIRY, SPELL_JUMP, ITEM_GLOVE, SKILL_STAB_DOWN)
+        lambda state: _all(state, SPELL_FAIRY, SPELL_JUMP, ITEM_GLOVE, SKILL_STAB_UP)
         and _has_key_count(state, KEY_THREE_EYE, 6),
     )
     _add_loc_rule(
@@ -1148,7 +1149,7 @@ def set_rules(world: "ZALiAWorld"):
             else (lambda state: _has(state, ITEM_GLOVE))
         ),
     )
-    # With vanilla keys, these doors depend on being able to obtain P6's first key.
+    # vanilla keys: these doors need P6's first key
     for name in (
         "P6 Key 4 (falling key)",
         "PBag: Endless pit 3",
@@ -1218,7 +1219,7 @@ def set_rules(world: "ZALiAWorld"):
                 lambda item: item.game != GAME_NAME or item.name in _stabbable
             )
 
-    # "Item must have gravity" placement guards.
+    # spots that need a falling item: anything but our own Rescue Fairy, which floats
     def _needs_gravity(item):
         return item.player != player or item.name != ITEM_RESCUE_FAIRY
 

@@ -102768,6 +102768,48 @@
       "target": "R0",
       "line": 1512,
       "rule": "Jump OR Fairy OR HardLogic"
+    },
+    {
+      "room": "WestA_F5",
+      "origin": "D0",
+      "target": "L0",
+      "line": null,
+      "rule": false
+    },
+    {
+      "room": "WestA_F5",
+      "origin": "D0",
+      "target": "R0",
+      "line": null,
+      "rule": false
+    },
+    {
+      "room": "WestA_F5",
+      "origin": "L0",
+      "target": "D0",
+      "line": null,
+      "rule": true
+    },
+    {
+      "room": "WestA_F5",
+      "origin": "L0",
+      "target": "R0",
+      "line": null,
+      "rule": false
+    },
+    {
+      "room": "WestA_F5",
+      "origin": "R0",
+      "target": "D0",
+      "line": null,
+      "rule": false
+    },
+    {
+      "room": "WestA_F5",
+      "origin": "R0",
+      "target": "L0",
+      "line": null,
+      "rule": false
     }
   ]
 }

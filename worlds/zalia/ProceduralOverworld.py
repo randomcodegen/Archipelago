@@ -300,7 +300,7 @@ def generate(catalog, seed, options, check_rooms=None):
     shuffle_caves = (
         options.room_shuffle_type.value
         and options.room_shuffle_percent.value
-        and options.room_shuffle_wilderness.value
+        and options.room_shuffle_areas.value & {"caves", "death_mountain", "maze_island"}
     )
     pair_caves = mode == "vanilla" and not shuffle_caves
     island_exclusions = set()

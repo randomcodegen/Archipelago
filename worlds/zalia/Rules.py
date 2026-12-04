@@ -274,7 +274,7 @@ def set_rules(world: "ZALiAWorld"):
             )
 
     # Per-loc key requirements within each palace
-    if world.options.randomize_key_locations.value:
+    if "small_keys" in world.options.shuffled_items.value:
         for region in multiworld.get_regions(player):
             for loc in region.locations:
                 req = LOCATION_KEY_REQS.get(loc.name)
@@ -896,7 +896,7 @@ def set_rules(world: "ZALiAWorld"):
     )
 
     # Key-gated PBag locs inside palaces
-    _keys = world.options.randomize_key_locations.value
+    _keys = "small_keys" in world.options.shuffled_items.value
 
     # Crystal locs — gated on actually clearing the palace
     def _crystal_keys(state: CollectionState, key_name: str, n: int) -> bool:

@@ -19,17 +19,11 @@ logger = logging.getLogger(__name__)
 
 OPTION_NAMES = (
     "room_shuffle_type",
+    "room_shuffle_areas",
     "room_shuffle_layout_mode",
     "room_shuffle_connections",
-    "room_shuffle_dungeons",
-    "room_shuffle_towns",
-    "room_shuffle_wilderness",
-    "room_shuffle_mix_categories",
-    "room_shuffle_death_mountain",
-    "room_shuffle_maze_island",
+    "room_shuffle_own_pool",
     "room_shuffle_non_dungeon_type",
-    "room_shuffle_great_palace",
-    "room_shuffle_dragmire",
     "room_shuffle_keep_entrances",
     "room_shuffle_percent",
     "room_shuffle_excluded_regions",
@@ -88,7 +82,7 @@ def options_as_slot_data(options):
     values["randomize_dungeon_boss"] = bool(
         getattr(getattr(options, "randomize_dungeon_boss", None), "value", False)
     )
-    for name in ("room_shuffle_excluded_regions", "room_shuffle_excluded_rooms"):
+    for name in ("room_shuffle_areas", "room_shuffle_own_pool", "room_shuffle_excluded_regions", "room_shuffle_excluded_rooms"):
         values[name] = sorted(values[name])
     values["room_boss_shuffle_active"] = bool(
         values["randomize_dungeon_boss"]
@@ -111,6 +105,15 @@ def category(room):
     if room["area"].startswith("Palc"):
         return "dungeon"
     return "town" if room["area"].startswith("Town") else "wilderness"
+
+
+# room area -> its room_shuffle_areas key, and each category's room_shuffle_own_pool key
+AREA_KEYS = {"PalcG": "great_palace", "PalcH": "dragmire", "DthMt": "death_mountain", "MazIs": "maze_island"}
+CATEGORY_KEYS = {"dungeon": "palaces", "town": "towns", "wilderness": "caves"}
+
+
+def area_key(room):
+    return AREA_KEYS.get(room["area"]) or CATEGORY_KEYS[category(room)]
 
 
 def active_ports(room):
@@ -179,17 +182,8 @@ def build_pools(catalog, settings, quest):
         ):
             continue
         kind = category(room)
-        if not settings[
-            (
-                f"room_shuffle_{kind}s"
-                if kind != "wilderness"
-                else "room_shuffle_wilderness"
-            )
-        ]:
-            continue
-        if room["area"] == "PalcG" and not settings["room_shuffle_great_palace"]:
-            continue
-        if room["area"] == "PalcH" and not settings["room_shuffle_dragmire"]:
+        key = area_key(room)
+        if key not in settings["room_shuffle_areas"]:
             continue
         if settings["room_shuffle_keep_entrances"] and any(
             e.get("outside") for e in room["exits"]
@@ -205,19 +199,13 @@ def build_pools(catalog, settings, quest):
         shape = connection_shape(room)
         if not shape[0]:
             continue
-        area_option = {
-            "DthMt": "room_shuffle_death_mountain",
-            "MazIs": "room_shuffle_maze_island",
-        }.get(room["area"])
-        area_scope = settings.get(area_option, 2)
-        if area_scope == 0:
-            continue
-        if area_option and area_scope == 1:
+        own_pool = settings["room_shuffle_own_pool"]
+        if key in ("death_mountain", "maze_island") and key in own_pool:
             boundary = room["area"]
-        elif kind == "town" and settings["room_shuffle_towns"] == 1:
+        elif kind == "town" and "towns" in own_pool:
             boundary = "town"
         elif scope == 3:
-            boundary = "global" if settings["room_shuffle_mix_categories"] else kind
+            boundary = kind if CATEGORY_KEYS[kind] in own_pool else "global"
         elif kind == "dungeon":
             boundary = room["area"] if scope == 1 else "dungeons"
         else:

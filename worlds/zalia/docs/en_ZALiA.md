@@ -21,26 +21,18 @@ Use a seed made with the current ZALiA APWorld. The game refuses older seeds and
 ### Item Options
 
 - **randomize_item_locations** — Shuffle main items, quest items, maps, container pieces and 1-Up Dolls (default: on)
-- **randomize_pbag_locations** — Shuffle P-Bags too (default: off)
-- **randomize_key_locations** — Shuffle the six palaces' small keys. Off keeps each key in its own palace (default: off)
-- **randomize_allkey_location** — Shuffle the Magical Key. Off keeps it in the Great Palace (default: off)
+- **shuffled_items** — Extra items to shuffle: `pbags`, `small_keys` (else each key stays in its palace), `magical_key` (else it stays in the Great Palace) (default: none)
+- **spell_shuffle** — vanilla, wise_men (Wise Men teach each other's spells) or anywhere (spells go into the item pool) (default: vanilla)
 - **limit_obscure_locations** — Progression items are less likely at out-of-the-way spots (default: off)
 - **dark_room_difficulty** — When dark rooms need Candle or Fire: 0 = all of them, 1 = only the harder ones, 2 = none (default: 0)
 - **hard_logic_tricks** — Logic may expect tricky moves, like crossing fire pillars or breaking blocks without the usual items (default: off)
-- **item_location_hints** — Marked NPCs and objects give hints (default: on)
 - **zelda_hint** — Zelda tells you where an item is: none, Flute, Magical Key or Jump (default: none)
-- **hint_giver_percent** — How many hint givers give a useful hint, in percent (0-100, default: 25)
-
-### Spell Options
-
-- **shuffle_spells_among_wise_men** — Wise Men teach each other's spells (default: off)
-- **randomize_spell_locations** — Spells can be anywhere. Overrides the option above (default: off)
-- **randomize_spell_cost** — Spell MP costs change by -25% to +10% (default: on)
+- **hint_giver_percent** — How many hint givers give a useful hint, in percent. 0 turns them off (0-100, default: 25)
 
 ### Dungeon Options
 
 - **room_shuffle_type** — Shuffle the rooms inside palaces, towns and caves: off, within_dungeon, across_dungeons or global (default: off).  
-The other `room_shuffle_*` options fine-tune it, see the [Room Shuffle Guide](room_shuffle.md).
+**room_shuffle_areas** picks which rooms move. The other `room_shuffle_*` options fine-tune it, see the [Room Shuffle Guide](room_shuffle.md).
 - **randomize_dungeon_locations** — The seven Quest 1 palaces swap places on the map (default: off)
 - **randomize_dungeon_boss** — The six crystal bosses swap palaces (default: off)
 - **boss_item_locations** — Each crystal boss and Thunderbird drops a check (default: off)
@@ -57,13 +49,10 @@ The other `room_shuffle_*` options fine-tune it, see the [Room Shuffle Guide](ro
 - **enemy_randomization_method** — Vanilla, Random Spawns or Random Types (default: Vanilla)
 - **randomize_enemy_spawners** — Move enemy spawners and change what drop spawners make (default: off)
 - **enemy_enigma** — Enigma turns enemies into random enemies instead of Blue Slimes (default: off)
-- **randomize_enemy_hp** — Enemy HP changes by -25% to +25% (default: off)
-- **randomize_enemy_damage** — Enemy damage changes by -25% to +25% (default: off)
 
 ### Other Options
 
-- **randomize_level_cost** — Level-up costs change by -25% to +25% (default: on)
-- **randomize_xp** — Enemy and P-Bag XP changes by -25% to +25% (default: on)
+- **stat_variation** — Values that change by up to 25%: `level_cost`, `xp`, `spell_cost` (-25% to +10%), `enemy_hp`, `enemy_damage` (default: level_cost, xp, spell_cost)
 - **randomize_palette** — Random colors. You can still change them in-game (default: off)
 - **force_quit_penalty** — Forcing a game over (hold LT+RT+SELECT, or Esc) to warp costs 75% of your XP. Losing all lives always does (default: on)
 - **starting_quest** — Quest 1 or Quest 2 (default: Quest 1)

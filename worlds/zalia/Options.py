@@ -20,27 +20,15 @@ class RandomizeItemLocations(DefaultOnToggle):
     display_name = "Randomize Item Locations"
 
 
-class RandomizePBagLocations(Toggle):
-    """Include P-Bags in the mix."""
+class ShuffledItems(OptionSet):
+    """Extra items to shuffle into the pool. List any of:
+    pbags: P-Bags.
+    small_keys: each palace's small keys. If removed, they stay in their own palace.
+    magical_key: the Magical Key. If removed, it stays in the Great Palace.
+    Example: ['pbags', 'small_keys']"""
 
-    display_name = "Randomize P-Bag Locations"
-
-
-class RandomizeKeyLocations(Toggle):
-    """Include keys in the mix. Force-equips the Magical Key to its vanilla location.\n
-    To view key info: open the spell menu and hold the Y button.\n
-    Recommended to turn off Randomize Magical Key Location for this setting."""
-
-    display_name = "Randomize Key Locations"
-
-
-class RandomizeAllKeyLocation(Toggle):
-    """Includes the Magical/Skeleton Key in the shuffle instead of force-equipping it to
-    its vanilla Great Palace location, letting it potentially turn up as an early item.
-    Independent of Randomize Key Locations, which only affects the per-dungeon small keys.
-    """
-
-    display_name = "Randomize Magical Key Location"
+    display_name = "Shuffled Extras"
+    valid_keys = frozenset({"pbags", "small_keys", "magical_key"})
 
 
 class LimitObscureLocations(Toggle):
@@ -75,13 +63,6 @@ class HardLogicTricks(Toggle):
     display_name = "Hard Logic Tricks"
 
 
-class ItemLocationHints(DefaultOnToggle):
-    """NPCs and dialogue objects with a '?' above them will give a hint to the location of an item.\n
-    To view found hints: open the spell menu and hold the B button."""
-
-    display_name = "Item Location Hints"
-
-
 class ZeldaHint(Choice):
     """Zelda gives a hint to the location of an item.\n
     To view found hints: open the spell menu and hold the B button."""
@@ -95,10 +76,9 @@ class ZeldaHint(Choice):
 
 
 class HintGiverPercent(Range):
-    """Percentage of in-game hint-givers (NPCs/objects marked with a '?') that actually
-    give a useful item-location hint. The rest simply say they know nothing.\n
-    100 = every hint-giver has a hint (the old behavior); 25 (default) = about a quarter do.\n
-    Has no effect if Item Location Hints is disabled."""
+    """Percent of hint givers (NPCs and objects marked with a '?') that give a useful item hint.
+    The rest say they know nothing. 0 turns hint givers off.
+    To view found hints: open the spell menu and hold the B button."""
 
     display_name = "Hint Giver Percent"
     range_start = 0
@@ -106,34 +86,36 @@ class HintGiverPercent(Range):
     default = 25
 
 
-class ShuffleSpellsAmongWiseMen(Toggle):
-    """Shuffle which spell each Wise Man teaches you.\n
-    Spells stay locked to Wise Man locations -- only the town-to-spell mapping is randomized.\n
-    Ignored if Randomize Spell Locations is enabled."""
+class SpellShuffle(Choice):
+    """Vanilla: each Wise Man teaches his usual spell.
+    Wise men: Wise Men teach each other's spells.
+    Anywhere: spells go into the item pool, and Wise Men can give any item."""
 
-    display_name = "Shuffle Spells Among Wise Men"
-
-
-class RandomizeSpellLocations(Toggle):
-    """Put spells into the general item/location pool instead of keeping them
-    locked to Wise Man locations.\n
-    Spells can then turn up anywhere (dungeons,
-    P-Bags, etc.), and Wise Men can give out any item instead of just a
-    spell.\n
-    Overrides Shuffle Spells Among Wise Men."""
-
-    display_name = "Randomize Spell Locations"
+    display_name = "Spell Shuffle"
+    option_vanilla = 0
+    option_wise_men = 1
+    option_anywhere = 2
+    default = 0
 
 
-class RandomizeSpellCost(DefaultOnToggle):
-    """Randomize spell MP costs. Variation: -25% to +10%."""
+class StatVariation(OptionSet):
+    """Stats that vary by seed. List any of:
+    level_cost: XP needed per level, -25% to +25%.
+    xp: XP from enemies and P-Bags, -25% to +25%.
+    spell_cost: magic cost of spells, -25% to +10%.
+    enemy_hp: enemy health, -25% to +25%.
+    enemy_damage: damage enemies deal, -25% to +25%."""
 
-    display_name = "Randomize Spell Costs"
+    display_name = "Stat Variation"
+    valid_keys = frozenset(
+        {"level_cost", "xp", "spell_cost", "enemy_hp", "enemy_damage"}
+    )
+    default = frozenset({"level_cost", "xp", "spell_cost"})
 
 
 class RoomShuffleType(Choice):
-    """Off, or shuffle rooms within each dungeon, across dungeons, or globally.
-    Global also mixes town and cave rooms, see their options.
+    """Off, or shuffle rooms within each palace, across palaces, or globally.
+    Global lets all areas from room_shuffle_areas mix.
     Boss rooms stay fixed unless randomize_dungeon_boss is on."""
 
     display_name = "Room Shuffle Type"
@@ -144,10 +126,35 @@ class RoomShuffleType(Choice):
     default = 0
 
 
-class RoomShuffleDungeons(DefaultOnToggle):
-    """Include dungeon rooms when Room Shuffle Type is enabled."""
+class RoomShuffleAreas(OptionSet):
+    """Which rooms room shuffle may move. List any of:
+    palaces, great_palace, dragmire, towns, caves, death_mountain, maze_island.
+    dragmire is Quest-2-only"""
 
-    display_name = "Room Shuffle: Dungeons"
+    display_name = "Room Shuffle: Areas"
+    valid_keys = frozenset(
+        {
+            "palaces",
+            "great_palace",
+            "dragmire",
+            "towns",
+            "caves",
+            "death_mountain",
+            "maze_island",
+        }
+    )
+    default = frozenset({"palaces", "great_palace", "dragmire"})
+
+
+class RoomShuffleOwnPool(OptionSet):
+    """Areas that only swap rooms among themselves, even in global mode. List any of:
+    palaces, towns, caves, death_mountain, maze_island.
+    Example: ['towns']"""
+
+    display_name = "Room Shuffle: Own Pool"
+    valid_keys = frozenset(
+        {"palaces", "towns", "caves", "death_mountain", "maze_island"}
+    )
 
 
 class RoomShuffleLayoutMode(Choice):
@@ -170,57 +177,6 @@ class RoomShuffleConnections(Choice):
     default = 0
 
 
-class RoomShuffleTowns(Choice):
-    """Off keeps town rooms fixed. Within mixes rooms between towns only.
-    Global mixes them with the other shuffled rooms."""
-
-    display_name = "Room Shuffle: Towns"
-    option_off = 0
-    option_within = 1
-    option_global = 2
-    alias_false = 0
-    alias_true = 2
-    default = 0
-
-
-class RoomShuffleWilderness(Toggle):
-    """Include wilderness, caves, Death Mountain and Maze Island rooms."""
-
-    display_name = "Room Shuffle: Wilderness"
-
-
-class RoomShuffleDeathMountain(Choice):
-    """Off keeps Death Mountain rooms fixed. Within shuffles them among themselves.
-    Global mixes them with the other shuffled rooms. Needs room_shuffle_wilderness.
-    Rooms only, the map itself is death_mountain_layout."""
-
-    display_name = "Room Shuffle: Death Mountain"
-    option_off = 0
-    option_within = 1
-    option_global = 2
-    default = 2
-
-
-class RoomShuffleMazeIsland(Choice):
-    """Off keeps Maze Island rooms fixed. Within shuffles them among themselves.
-    Global mixes them with the other shuffled rooms. Needs room_shuffle_wilderness.
-    Rooms only, the map itself is maze_island_layout."""
-
-    display_name = "Room Shuffle: Maze Island"
-    option_off = 0
-    option_within = 1
-    option_global = 2
-    default = 2
-
-
-class RoomShuffleMixCategories(DefaultOnToggle):
-    """In global mode, share a pool between enabled room categories.
-    Disable to shuffle dungeon, town and wilderness rooms in three separate pools.
-    Towns set to within always stay in their own town-only pool."""
-
-    display_name = "Room Shuffle: Mix Categories"
-
-
 class RoomShuffleNonDungeonType(Choice):
     """Without global: within_region shuffles each town or cave area on its own.
     across_regions mixes all towns together and all cave areas together.
@@ -230,20 +186,6 @@ class RoomShuffleNonDungeonType(Choice):
     option_within_region = 0
     option_across_regions = 1
     default = 0
-
-
-class RoomShuffleGreatPalace(DefaultOnToggle):
-    """Include eligible Great Palace rooms. Bosses stay fixed."""
-
-    display_name = "Room Shuffle: Great Palace"
-
-
-class RoomShuffleDragmire(DefaultOnToggle):
-    """Include eligible Dragmire Tower rooms in Quest 2.
-    The Ganon sequence stays fixed.
-    Quest 1 always excludes Quest 2-only rooms, regardless of this option."""
-
-    display_name = "Room Shuffle: Dragmire Tower"
 
 
 class RoomShuffleKeepEntrances(DefaultOnToggle):
@@ -262,8 +204,11 @@ class RoomShufflePercent(Range):
 
 
 class RoomShuffleExcludedRegions(OptionSet):
-    """Keep every room in these regions fixed. Use region IDs such as PalcA,
-    PalcG, TownA, WestA, EastA, DthMt or MazIs."""
+    """Keep every room in these regions fixed. List any of:
+    WestA / EastA (west / east caves), TownA / TownB (west / east towns),
+    DthMt (Death Mountain), MazIs (Maze Island), PalcA to PalcF (palaces 1 to 6),
+    PalcG (Great Palace), PalcH (Dragmire).
+    Example: ['DthMt', 'PalcG']"""
 
     display_name = "Room Shuffle: Excluded Regions"
     valid_keys = frozenset(
@@ -287,7 +232,8 @@ class RoomShuffleExcludedRegions(OptionSet):
 
 
 class RoomShuffleExcludedRooms(OptionSet):
-    """Keep specific room IDs fixed, for example PalcA_03 or TownA_54."""
+    """Keep specific rooms fixed. List room IDs.
+    Example: ['PalcA_03', 'TownA_54']"""
 
     display_name = "Room Shuffle: Excluded Rooms"
 
@@ -360,7 +306,8 @@ class MazeIslandLayout(Choice):
 class EntranceShuffle(Choice):
     """Procedural maps: vanilla keeps destinations, death_mountain shuffles Death Mountain caves,
     caves shuffles all caves, all also mixes in towns and palaces.
-    Vanilla and native maps: caves and all swap dead-end caves and secret tiles between regions."""
+    Vanilla and native maps: caves and all swap dead-end caves and secret tiles between regions.
+    """
 
     display_name = "Overworld Entrance Shuffle"
     option_vanilla = 0
@@ -377,16 +324,52 @@ class EntranceShufflePreserveGates(Toggle):
 
 
 class OverworldStyle(Choice):
-    """Native maps: how much this area changes.
-    Vanilla keeps it. Cave shuffle moves caves within the area.
-    Terrain shuffle also redraws terrain and paths.
-    Towns, palaces, gates, coasts and water crossings stay vanilla."""
+    """base for the four native area styles below"""
 
-    display_name = "Overworld Mode"
     option_vanilla = 0
     option_cave_shuffle = 1
     option_terrain_shuffle = 2
     default = 2
+
+
+class OverworldWestStyle(OverworldStyle):
+    """Native maps: how much West Hyrule changes.
+    Vanilla keeps it. Cave shuffle swaps caves within each walking area.
+    Terrain shuffle swaps caves too and redraws terrain and paths.
+    Moving caves between regions is entrance_shuffle.
+    Towns, palaces, gates, coasts and water crossings stay vanilla."""
+
+    display_name = "Native Overworld: West Hyrule"
+
+
+class OverworldEastStyle(OverworldStyle):
+    """Native maps: how much East Hyrule changes.
+    Vanilla keeps it. Cave shuffle swaps caves within each walking area.
+    Terrain shuffle swaps caves too and redraws terrain and paths.
+    Moving caves between regions is entrance_shuffle.
+    Towns, palaces, gates, coasts and water crossings stay vanilla."""
+
+    display_name = "Native Overworld: East Hyrule"
+
+
+class OverworldDeathMountainStyle(OverworldStyle):
+    """Native maps: how much Death Mountain changes.
+    Vanilla keeps it. Cave shuffle swaps caves within each walking area.
+    Terrain shuffle swaps caves too and redraws terrain and paths.
+    Moving caves between regions is entrance_shuffle.
+    """
+
+    display_name = "Native Overworld: Death Mountain"
+
+
+class OverworldMazeIslandStyle(OverworldStyle):
+    """Native maps: how much Maze Island changes.
+    Vanilla keeps it. Cave shuffle swaps caves within each walking area.
+    Terrain shuffle swaps caves too and redraws terrain and paths.
+    Moving caves between regions is entrance_shuffle.
+    """
+
+    display_name = "Native Overworld: Maze Island"
 
 
 class OverworldClimate(Choice):
@@ -454,30 +437,6 @@ class EnemyEnigma(Toggle):
     """Enemies transform into a random enemy instead of a basic Blue Slime when under the Enigma spell."""
 
     display_name = "Enemy Enigma"
-
-
-class RandomizeEnemyHP(Toggle):
-    """Randomize enemy HP. Variation: -25% to +25%."""
-
-    display_name = "Randomize Enemy HP"
-
-
-class RandomizeEnemyDamage(Toggle):
-    """Randomize enemy damage. Variation: -25% to +25%."""
-
-    display_name = "Randomize Enemy Damage"
-
-
-class RandomizeLevelCost(DefaultOnToggle):
-    """Randomize level-up costs. Variation: -25% to +25%."""
-
-    display_name = "Randomize Level Cost"
-
-
-class RandomizeXP(DefaultOnToggle):
-    """Randomize XP gains from enemies and P-Bags. Variation: -25% to +25%."""
-
-    display_name = "Randomize XP"
 
 
 class RandomizePalette(Toggle):
@@ -582,133 +541,104 @@ class CrystalsRequiredCount(Range):
 class ZALiAOptions(PerGameCommonOptions):
     start_inventory_from_pool: StartInventoryPool
 
-    # Item options
+    # Items and spells
     randomize_item_locations: RandomizeItemLocations
-    randomize_pbag_locations: RandomizePBagLocations
-    randomize_key_locations: RandomizeKeyLocations
-    randomize_allkey_location: RandomizeAllKeyLocation
+    shuffled_items: ShuffledItems
+    spell_shuffle: SpellShuffle
     limit_obscure_locations: LimitObscureLocations
     dark_room_difficulty: DarkRoomDifficulty
     hard_logic_tricks: HardLogicTricks
-    item_location_hints: ItemLocationHints
-    zelda_hint: ZeldaHint
     hint_giver_percent: HintGiverPercent
+    zelda_hint: ZeldaHint
 
-    # Spell options
-    shuffle_spells_among_wise_men: ShuffleSpellsAmongWiseMen
-    randomize_spell_locations: RandomizeSpellLocations
-    randomize_spell_cost: RandomizeSpellCost
-
-    # Dungeon options
-    room_shuffle_type: RoomShuffleType
-    room_shuffle_layout_mode: RoomShuffleLayoutMode
-    room_shuffle_connections: RoomShuffleConnections
-    room_shuffle_dungeons: RoomShuffleDungeons
-    room_shuffle_towns: RoomShuffleTowns
-    room_shuffle_wilderness: RoomShuffleWilderness
-    room_shuffle_death_mountain: RoomShuffleDeathMountain
-    room_shuffle_maze_island: RoomShuffleMazeIsland
-    room_shuffle_mix_categories: RoomShuffleMixCategories
-    room_shuffle_non_dungeon_type: RoomShuffleNonDungeonType
-    room_shuffle_great_palace: RoomShuffleGreatPalace
-    room_shuffle_dragmire: RoomShuffleDragmire
-    room_shuffle_keep_entrances: RoomShuffleKeepEntrances
-    room_shuffle_percent: RoomShufflePercent
-    room_shuffle_excluded_regions: RoomShuffleExcludedRegions
-    room_shuffle_excluded_rooms: RoomShuffleExcludedRooms
+    # Palaces and towns
     randomize_dungeon_locations: RandomizeDungeonLocations
     randomize_dungeon_boss: RandomizeDungeonBoss
     boss_item_locations: BossItemLocations
     randomize_town_locations: RandomizeTownLocations
+    randomize_dungeon_tileset: RandomizeDungeonTileset
+
+    # Overworld
     randomize_overworld: RandomizeOverworld
-    death_mountain_layout: DeathMountainLayout
-    maze_island_layout: MazeIslandLayout
     entrance_shuffle: EntranceShuffle
     entrance_shuffle_preserve_gates: EntranceShufflePreserveGates
     disable_town_tunnels: DisableTownTunnels
-    overworld_west_style: OverworldStyle
-    overworld_east_style: OverworldStyle
-    overworld_death_mountain_style: OverworldStyle
-    overworld_maze_island_style: OverworldStyle
+    death_mountain_layout: DeathMountainLayout
+    maze_island_layout: MazeIslandLayout
+    overworld_west_style: OverworldWestStyle
+    overworld_east_style: OverworldEastStyle
+    overworld_death_mountain_style: OverworldDeathMountainStyle
+    overworld_maze_island_style: OverworldMazeIslandStyle
     overworld_climate: OverworldClimate
     overworld_opening: OverworldOpening
     overworld_encounter_scaling: OverworldEncounterScaling
 
-    # Enemy options
+    # Room shuffle
+    room_shuffle_type: RoomShuffleType
+    room_shuffle_areas: RoomShuffleAreas
+    room_shuffle_percent: RoomShufflePercent
+    room_shuffle_layout_mode: RoomShuffleLayoutMode
+    room_shuffle_connections: RoomShuffleConnections
+    room_shuffle_own_pool: RoomShuffleOwnPool
+    room_shuffle_non_dungeon_type: RoomShuffleNonDungeonType
+    room_shuffle_keep_entrances: RoomShuffleKeepEntrances
+    room_shuffle_excluded_regions: RoomShuffleExcludedRegions
+    room_shuffle_excluded_rooms: RoomShuffleExcludedRooms
+
+    # Enemies
     enemy_difficulty: EnemyDifficulty
     enemy_randomization_method: EnemyRandomizationMethod
     randomize_enemy_spawners: RandomizeEnemySpawners
     enemy_enigma: EnemyEnigma
-    randomize_enemy_hp: RandomizeEnemyHP
-    randomize_enemy_damage: RandomizeEnemyDamage
 
-    # Misc
-    randomize_level_cost: RandomizeLevelCost
-    randomize_xp: RandomizeXP
+    # Other
+    stat_variation: StatVariation
     randomize_palette: RandomizePalette
-    randomize_dungeon_tileset: RandomizeDungeonTileset
     force_quit_penalty: ForceQuitPenalty
     starting_quest: StartingQuest
     starting_attack_level: StartingAttackLevel
     starting_magic_level: StartingMagicLevel
     starting_life_level: StartingLifeLevel
-
-    # Goal
     kakusu_required_count: KakusuRequiredCount
     kakusu_individual_location_count: KakusuIndividualLocationCount
     crystals_required_count: CrystalsRequiredCount
-
-    # Connectivity
     death_link: DeathLink
+
+
+def legacy_slot_data(options) -> Dict[str, Any]:
+    """old flat option keys, still read by the game client"""
+    items, stats = options.shuffled_items.value, options.stat_variation.value
+    return {
+        "randomize_pbag_locations": int("pbags" in items),
+        "randomize_key_locations": int("small_keys" in items),
+        "randomize_allkey_location": int("magical_key" in items),
+        "shuffle_spells_among_wise_men": int(options.spell_shuffle.value == 1),
+        "randomize_spell_locations": int(options.spell_shuffle.value == 2),
+        "item_location_hints": int(options.hint_giver_percent.value > 0),
+        "randomize_level_cost": int("level_cost" in stats),
+        "randomize_xp": int("xp" in stats),
+        "randomize_spell_cost": int("spell_cost" in stats),
+        "randomize_enemy_hp": int("enemy_hp" in stats),
+        "randomize_enemy_damage": int("enemy_damage" in stats),
+    }
 
 
 groups = [
     OptionGroup(
-        "Room Shuffle",
-        [
-            RoomShuffleType,
-            RoomShuffleLayoutMode,
-            RoomShuffleConnections,
-            RoomShuffleDungeons,
-            RoomShuffleTowns,
-            RoomShuffleWilderness,
-            RoomShuffleDeathMountain,
-            RoomShuffleMazeIsland,
-            RoomShuffleMixCategories,
-            RoomShuffleNonDungeonType,
-            RoomShuffleGreatPalace,
-            RoomShuffleDragmire,
-            RoomShuffleKeepEntrances,
-            RoomShufflePercent,
-            RoomShuffleExcludedRegions,
-            RoomShuffleExcludedRooms,
-        ],
-    ),
-    OptionGroup(
-        "Item Options",
+        "Items and Spells",
         [
             RandomizeItemLocations,
-            RandomizePBagLocations,
-            RandomizeKeyLocations,
-            RandomizeAllKeyLocation,
+            ShuffledItems,
+            SpellShuffle,
             LimitObscureLocations,
             DarkRoomDifficulty,
             HardLogicTricks,
-            ItemLocationHints,
-            ZeldaHint,
             HintGiverPercent,
+            ZeldaHint,
         ],
     ),
     OptionGroup(
-        "Spell Options",
-        [
-            ShuffleSpellsAmongWiseMen,
-            RandomizeSpellLocations,
-            RandomizeSpellCost,
-        ],
-    ),
-    OptionGroup(
-        "Dungeon Options",
+        "Palaces and Towns",
         [
             RandomizeDungeonLocations,
             RandomizeDungeonBoss,
@@ -721,32 +651,56 @@ groups = [
         "Overworld",
         [
             RandomizeOverworld,
+            EntranceShuffle,
+            EntranceShufflePreserveGates,
+            DisableTownTunnels,
             DeathMountainLayout,
             MazeIslandLayout,
-            EntranceShuffle,
-            DisableTownTunnels,
-            OverworldStyle,
+        ],
+    ),
+    OptionGroup(
+        "Overworld (Advanced)",
+        [
+            OverworldWestStyle,
+            OverworldEastStyle,
+            OverworldDeathMountainStyle,
+            OverworldMazeIslandStyle,
             OverworldClimate,
             OverworldOpening,
             OverworldEncounterScaling,
         ],
+        start_collapsed=True,
     ),
     OptionGroup(
-        "Enemy Options",
+        "Room Shuffle",
+        [RoomShuffleType, RoomShuffleAreas, RoomShufflePercent],
+    ),
+    OptionGroup(
+        "Room Shuffle (Advanced)",
+        [
+            RoomShuffleLayoutMode,
+            RoomShuffleConnections,
+            RoomShuffleOwnPool,
+            RoomShuffleNonDungeonType,
+            RoomShuffleKeepEntrances,
+            RoomShuffleExcludedRegions,
+            RoomShuffleExcludedRooms,
+        ],
+        start_collapsed=True,
+    ),
+    OptionGroup(
+        "Enemies",
         [
             EnemyDifficulty,
             EnemyRandomizationMethod,
             RandomizeEnemySpawners,
             EnemyEnigma,
-            RandomizeEnemyHP,
-            RandomizeEnemyDamage,
         ],
     ),
     OptionGroup(
-        "Other Options",
+        "Other",
         [
-            RandomizeLevelCost,
-            RandomizeXP,
+            StatVariation,
             RandomizePalette,
             ForceQuitPenalty,
             StartingQuest,
@@ -764,28 +718,21 @@ groups = [
 presets = {
     "Vanilla-like": {
         "randomize_item_locations": True,
-        "randomize_pbag_locations": False,
-        "randomize_key_locations": False,
-        "shuffle_spells_among_wise_men": False,
-        "randomize_spell_locations": False,
+        "shuffled_items": [],
+        "spell_shuffle": "vanilla",
         "limit_obscure_locations": False,
         "dark_room_difficulty": 0,
-        "item_location_hints": True,
         "death_link": False,
     },
     "Full Randomizer": {
         "randomize_item_locations": True,
-        "randomize_pbag_locations": True,
-        "randomize_key_locations": True,
-        "shuffle_spells_among_wise_men": True,
-        "randomize_spell_locations": True,
-        "randomize_spell_cost": True,
+        "shuffled_items": ["pbags", "small_keys"],
+        "spell_shuffle": "anywhere",
         "randomize_dungeon_locations": True,
         "randomize_dungeon_boss": True,
         "randomize_town_locations": True,
         "limit_obscure_locations": True,
         "dark_room_difficulty": 2,
-        "item_location_hints": True,
         "death_link": False,
     },
     "Gentle Procedural": {
@@ -797,11 +744,10 @@ presets = {
         "death_mountain_layout": "vanilla",
         "maze_island_layout": "vanilla",
         "overworld_climate": "classic",
-        "item_location_hints": True,
     },
     "Wild Procedural": {
         "randomize_item_locations": True,
-        "randomize_pbag_locations": True,
+        "shuffled_items": ["pbags"],
         "randomize_overworld": "procedural",
         "overworld_opening": "tight",
         "overworld_encounter_scaling": True,
@@ -812,6 +758,5 @@ presets = {
         "randomize_town_locations": True,
         "randomize_dungeon_locations": True,
         "overworld_climate": "classic",
-        "item_location_hints": True,
     },
 }

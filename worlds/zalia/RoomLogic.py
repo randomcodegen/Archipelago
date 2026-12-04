@@ -1204,7 +1204,7 @@ def validate_and_apply(world, connections=True):
                         if p["origin"] in ports and p["target"] in ports
                     )
                 )
-    if not world.options.randomize_key_locations.value:
+    if "small_keys" not in world.options.shuffled_items.value:
         native = json.loads(pkgutil.get_data(__package__, "data/zalia_data.json"))
         for entry in native["locations"]:
             name = Locations.LOCATION_NAME_ALIASES.get(

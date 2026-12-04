@@ -244,14 +244,14 @@ class ZALiAWorld(World):
                 continue
             if (
                 item_name in Items.item_dict_keys
-                and not self.options.randomize_key_locations.value
+                and "small_keys" not in self.options.shuffled_items.value
             ):
                 keys_to_preplace.add(item_name)
                 preplaced_count += item_data.count
                 continue
             if (
                 item_name == ITEM_KEY
-                and not self.options.randomize_allkey_location.value
+                and "magical_key" not in self.options.shuffled_items.value
             ):
                 # AllKey / Magical Key stays at its vanilla loc (Great Palace)
                 preplace_allkey = True
@@ -259,7 +259,7 @@ class ZALiAWorld(World):
                 continue
             if (
                 item_name in Items.item_dict_spells
-                and not self.options.randomize_spell_locations.value
+                and self.options.spell_shuffle.value != Options.SpellShuffle.option_anywhere
             ):
                 spells_to_preplace[item_name] = item_data
                 preplaced_count += item_data.count
@@ -271,12 +271,12 @@ class ZALiAWorld(World):
                 self.multiworld.itempool.append(self.create_item(item_name))
                 items_made += 1
 
-        if not self.options.randomize_key_locations.value:
+        if "small_keys" not in self.options.shuffled_items.value:
             self._preplace_keys(keys_to_preplace)
         if preplace_allkey:
             preplaced_count = self._preplace_allkey(preplaced_count)
 
-        if not self.options.randomize_spell_locations.value:
+        if self.options.spell_shuffle.value != Options.SpellShuffle.option_anywhere:
             preplaced_count = self._preplace_spells(spells_to_preplace, preplaced_count)
 
         location_count = sum(
@@ -327,7 +327,7 @@ class ZALiAWorld(World):
     def _preplace_spells(self, spell_items: dict, preplaced_count: int) -> int:
         spell_names = [name for name in SPELL_TO_TOWN if name in spell_items]
         town_names = [SPELL_TO_TOWN[name] for name in spell_names]
-        if self.options.shuffle_spells_among_wise_men.value:
+        if self.options.spell_shuffle.value == Options.SpellShuffle.option_wise_men:
             # Wiseman requires jump to access in Nabooru
             _WISEMAN_REQUIRED_SPELLS = {"Nabooru": {SPELL_JUMP}}
             # Keep Summon fixed at the Bulblin wise-man (quest 2)
@@ -473,26 +473,18 @@ class ZALiAWorld(World):
         slot_data = self.options.as_dict(
             "death_link",
             "randomize_item_locations",
-            "randomize_pbag_locations",
-            "randomize_key_locations",
-            "randomize_allkey_location",
-            "shuffle_spells_among_wise_men",
-            "randomize_spell_locations",
-            "randomize_spell_cost",
+            "shuffled_items",
+            "spell_shuffle",
+            "stat_variation",
             "limit_obscure_locations",
             "dark_room_difficulty",
             "hard_logic_tricks",
-            "item_location_hints",
             "zelda_hint",
             "hint_giver_percent",
             "enemy_difficulty",
             "enemy_randomization_method",
             "randomize_enemy_spawners",
             "enemy_enigma",
-            "randomize_enemy_hp",
-            "randomize_enemy_damage",
-            "randomize_level_cost",
-            "randomize_xp",
             "randomize_palette",
             "randomize_dungeon_tileset",
             "randomize_dungeon_locations",
@@ -520,6 +512,7 @@ class ZALiAWorld(World):
             "kakusu_individual_location_count",
             "crystals_required_count",
         )
+        slot_data.update(Options.legacy_slot_data(self.options))
         from .RoomShuffle import options_as_slot_data
 
         slot_data.update(options_as_slot_data(self.options))

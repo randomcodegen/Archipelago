@@ -373,7 +373,8 @@ class OverworldMazeIslandStyle(OverworldStyle):
 
 
 class OverworldClimate(Choice):
-    """Terrain mix of generated land: classic mixes terrain, chaos scatters it,
+    """Terrain mix of generated land: classic forms mixed regions,
+    chaos picks a random terrain for every tile,
     wetlands favors swamp/forest, scrubland favors desert/grass/graves."""
 
     display_name = "Overworld Climate"

@@ -10451,6 +10451,21 @@
           "events": ["EastA_36:kakusu_revealed"],
           "line": null,
           "raw": ""
+        },
+        {
+          "origin": "M0",
+          "target": "EastA_36:kakusu_revealed",
+          "rule": "Book AND SpellSequence03",
+          "line": null,
+          "raw": ""
+        },
+        {
+          "origin": "M0",
+          "target": "spawn_line_1900",
+          "rule": "Cross",
+          "events": ["EastA_36:kakusu_revealed"],
+          "line": null,
+          "raw": ""
         }
       ],
       "exits": [
@@ -10465,7 +10480,11 @@
           "outside": true,
           "open": "0",
           "raw": "data_exit(EXM0,etB0,0,  clm3,row3,  CLMS2,ROWS2,  clm3,row3,  0)",
-          "line": 1892
+          "line": 1892,
+          "access": {
+            "rule": false,
+            "description": "M0 is arrival-only. Leave through L0 or R0."
+          }
         },
         {
           "id": "L0",
@@ -10518,7 +10537,7 @@
           "sequence": "03",
           "requires_item": "Book",
           "result": "reveals Kakusu 11",
-          "origins": ["L0", "R0"],
+          "origins": ["L0", "R0", "M0"],
           "x": 504,
           "y": 168,
           "raw": "data_spawn(rm+STR_PRIO,NPC_C,$3,  x3,row3<<3,  STR_Dialogue+DK0C02)",
@@ -10526,7 +10545,7 @@
         }
       ],
       "notes": [
-        "Spell sequence 03 reveals Kakusu 11; Cross is needed for its check. L0 and R0 remain connected. M0 is a separate closed-by-default exit."
+        "Every arrival can reach the spell sequence that reveals Kakusu 11. Cross is needed for the check. From M0, both side exits are open without items."
       ],
       "darkness_metadata": false,
       "lighting_facts": {

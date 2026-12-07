@@ -22,6 +22,7 @@ def set_rules(world: "ZALiAWorld"):
     player = world.player
 
     _is_quest2 = world.options.starting_quest.value == 2
+    _remove_magical_key = bool(world.options.remove_magical_key.value)
 
     def _has(state: CollectionState, item: str) -> bool:
         return state.has(item, player)
@@ -32,6 +33,9 @@ def set_rules(world: "ZALiAWorld"):
     def _has_key_count(state: CollectionState, key_name: str, count: int) -> bool:
         """AllKey opens every lock; otherwise require the palace's small-key count."""
         return _has(state, ITEM_KEY) or state.count(key_name, player) >= count
+
+    def _great_palace_locks_open(state: CollectionState) -> bool:
+        return _remove_magical_key or _has(state, ITEM_KEY)
 
     def _dark_room_ok(state: CollectionState, threshold: int = 1) -> bool:
         """Dark room is passable if the difficulty option >= threshold or player has a light source.
@@ -1239,7 +1243,8 @@ def set_rules(world: "ZALiAWorld"):
     # --- Palace 7 (Great Palace) ---
     _add_loc_rule(
         _gloc(PALACE_BOSS_ITEM[REGION_GREAT_PALACE]),
-        lambda state: _all(state, ITEM_KEY, ITEM_GLOVE, SKILL_STAB_DOWN, SPELL_THUNDER),
+        lambda state: _great_palace_locks_open(state)
+        and _all(state, ITEM_GLOVE, SKILL_STAB_DOWN, SPELL_THUNDER),
     )
     _add_loc_rule(
         _gloc("Great Palace Item location (SKELETON KEY)"),
@@ -1250,11 +1255,13 @@ def set_rules(world: "ZALiAWorld"):
     )
     _add_loc_rule(
         _gloc("Great Palace 1up location"),
-        lambda state: _all(state, ITEM_KEY, ITEM_GLOVE, SKILL_STAB_DOWN),
+        lambda state: _great_palace_locks_open(state)
+        and _all(state, ITEM_GLOVE, SKILL_STAB_DOWN),
     )
     _add_loc_rule(
         _gloc("PBag: Room with 1up doll"),
-        lambda state: _all(state, ITEM_KEY, ITEM_GLOVE, SKILL_STAB_DOWN),
+        lambda state: _great_palace_locks_open(state)
+        and _all(state, ITEM_GLOVE, SKILL_STAB_DOWN),
     )
     _add_loc_rule(
         _gloc("PBag: Dead end room right of 1st elevator"), lambda state: True
@@ -1265,24 +1272,28 @@ def set_rules(world: "ZALiAWorld"):
     )
     _add_loc_rule(
         _gloc("PBag: L7 room left side"),
-        lambda state: _all(state, ITEM_KEY, ITEM_GLOVE, SKILL_STAB_DOWN),
+        lambda state: _great_palace_locks_open(state)
+        and _all(state, ITEM_GLOVE, SKILL_STAB_DOWN),
     )
     _add_loc_rule(
         _gloc("PBag: Pit down room to Thunderbird path 2"),
-        lambda state: _all(state, ITEM_KEY, ITEM_GLOVE, SKILL_STAB_DOWN),
+        lambda state: _great_palace_locks_open(state)
+        and _all(state, ITEM_GLOVE, SKILL_STAB_DOWN),
     )
     _add_loc_rule(
         _gloc("PBag: Location right of L7 room"),
-        lambda state: _all(state, ITEM_KEY, ITEM_GLOVE, SKILL_STAB_DOWN),
+        lambda state: _great_palace_locks_open(state)
+        and _all(state, ITEM_GLOVE, SKILL_STAB_DOWN),
     )
     _add_loc_rule(
         _gloc("PBag: Room below L7 room"),
-        lambda state: _all(state, ITEM_KEY, ITEM_GLOVE, SKILL_STAB_DOWN),
+        lambda state: _great_palace_locks_open(state)
+        and _all(state, ITEM_GLOVE, SKILL_STAB_DOWN),
     )
     # "PBag: Next to fast travel" (GP room $3C)
     _add_loc_rule(
         _gloc("PBag: Dead end room below top right falling blocks room"),
-        lambda state: _all(state, ITEM_KEY, ITEM_GLOVE),
+        lambda state: _great_palace_locks_open(state) and _has(state, ITEM_GLOVE),
     )
     # Victory condition
 
@@ -1290,11 +1301,11 @@ def set_rules(world: "ZALiAWorld"):
         _add_loc_rule(
             _gloc("Victory"),
             lambda state: (
-                _all(
+                _great_palace_locks_open(state)
+                and _all(
                     state,
                     ITEM_BOTTLE,
                     SPELL_SUMMON,
-                    ITEM_KEY,
                     ITEM_GLOVE,
                     SKILL_STAB_DOWN,
                 )

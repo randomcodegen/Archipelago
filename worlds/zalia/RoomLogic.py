@@ -561,6 +561,7 @@ def apply_room_logic(world, planning=False, exit_edges=True):
         )
     bits = {ctx: {d: 1 << i for i, d in enumerate(ids)} for ctx, ids in doors.items()}
     world.room_key_counts = {KEYS[ctx]: len(ids) for ctx, ids in doors.items()}
+    remove_magical_key = bool(world.options.remove_magical_key.value)
     nodes = {}
     graph = []
     checks = []
@@ -607,7 +608,7 @@ def apply_room_logic(world, planning=False, exit_edges=True):
             return 0, True
         ctx = context[rid]
         if crossing and ctx not in KEYS:
-            return mask, ("has", ITEM_KEY, 1)
+            return mask, True if remove_magical_key else ("has", ITEM_KEY, 1)
         for d in crossing:
             if d not in bits.get(ctx, {}):
                 raise ValueError(f"Unknown key door in {rid}: {d}")

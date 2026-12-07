@@ -24,11 +24,19 @@ class ShuffledItems(OptionSet):
     """Extra items to shuffle into the pool. List any of:
     pbags: P-Bags.
     small_keys: each palace's small keys. If removed, they stay in their own palace.
-    magical_key: the Magical Key. If removed, it stays in the Great Palace.
+    magical_key: shuffle the Magical Key away from its vanilla location.
     Example: ['pbags', 'small_keys']"""
 
     display_name = "Shuffled Extras"
     valid_keys = frozenset({"pbags", "small_keys", "magical_key"})
+
+
+class RemoveMagicalKey(Toggle):
+    """Replace the Magical Key with a P-Bag in the item pool.
+    Key doors in areas without their own small keys open freely.
+    """
+
+    display_name = "Remove Magical Key"
 
 
 class LimitObscureLocations(Toggle):
@@ -545,6 +553,7 @@ class ZALiAOptions(PerGameCommonOptions):
     # Items and spells
     randomize_item_locations: RandomizeItemLocations
     shuffled_items: ShuffledItems
+    remove_magical_key: RemoveMagicalKey
     spell_shuffle: SpellShuffle
     limit_obscure_locations: LimitObscureLocations
     dark_room_difficulty: DarkRoomDifficulty
@@ -612,7 +621,9 @@ def legacy_slot_data(options) -> Dict[str, Any]:
     return {
         "randomize_pbag_locations": int("pbags" in items),
         "randomize_key_locations": int("small_keys" in items),
-        "randomize_allkey_location": int("magical_key" in items),
+        "randomize_allkey_location": int(
+            "magical_key" in items and not options.remove_magical_key.value
+        ),
         "shuffle_spells_among_wise_men": int(options.spell_shuffle.value == 1),
         "randomize_spell_locations": int(options.spell_shuffle.value == 2),
         "item_location_hints": int(options.hint_giver_percent.value > 0),
@@ -630,6 +641,7 @@ groups = [
         [
             RandomizeItemLocations,
             ShuffledItems,
+            RemoveMagicalKey,
             SpellShuffle,
             LimitObscureLocations,
             DarkRoomDifficulty,

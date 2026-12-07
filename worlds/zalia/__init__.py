@@ -249,14 +249,15 @@ class ZALiAWorld(World):
                 keys_to_preplace.add(item_name)
                 preplaced_count += item_data.count
                 continue
-            if (
-                item_name == ITEM_KEY
-                and "magical_key" not in self.options.shuffled_items.value
-            ):
-                # AllKey / Magical Key stays at its vanilla loc (Great Palace)
-                preplace_allkey = True
-                preplaced_count += 1
-                continue
+            if item_name == ITEM_KEY:
+                if self.options.remove_magical_key.value:
+                    self.multiworld.itempool.append(self.create_item(FILLER_ITEM_PBAG))
+                    items_made += 1
+                    continue
+                if "magical_key" not in self.options.shuffled_items.value:
+                    preplace_allkey = True
+                    preplaced_count += 1
+                    continue
             if (
                 item_name in Items.item_dict_spells
                 and self.options.spell_shuffle.value != Options.SpellShuffle.option_anywhere
@@ -474,6 +475,7 @@ class ZALiAWorld(World):
             "death_link",
             "randomize_item_locations",
             "shuffled_items",
+            "remove_magical_key",
             "spell_shuffle",
             "stat_variation",
             "limit_obscure_locations",

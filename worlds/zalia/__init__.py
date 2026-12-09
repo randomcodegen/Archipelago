@@ -109,6 +109,13 @@ class ZALiAWorld(World):
         if isinstance(passthrough, dict):
             self._restore_options_from_slot_data(passthrough)
 
+        level = self.options.starting_magic_level.value
+        self.spell_mp_pieces = {
+            spell: pieces
+            for spell, (costs, cap) in SPELL_MP_COSTS.items()
+            if (pieces := spell_mp_pieces(min(cap, costs[level - 1])))
+        }
+
         from .Overworld import prepare_world as prepare_overworld
 
         prepare_overworld(self)
@@ -260,7 +267,8 @@ class ZALiAWorld(World):
                     continue
             if (
                 item_name in Items.item_dict_spells
-                and self.options.spell_shuffle.value != Options.SpellShuffle.option_anywhere
+                and self.options.spell_shuffle.value
+                != Options.SpellShuffle.option_anywhere
             ):
                 spells_to_preplace[item_name] = item_data
                 preplaced_count += item_data.count
@@ -291,6 +299,16 @@ class ZALiAWorld(World):
             self.multiworld.itempool.append(
                 self.create_item(self.get_filler_item_name())
             )
+
+        # only the MP pieces that Fairy or Thunder need stay progression
+        needed = max(self.spell_mp_pieces.values(), default=0)
+        pieces = [
+            item
+            for item in self.multiworld.itempool
+            if item.player == self.player and item.name == ITEM_CONTAINER_MP
+        ]
+        for item in pieces[needed:]:
+            item.classification = ItemClass.useful
 
     def _preplace_keys(self, key_names: set) -> None:
         palace_key_map = {
@@ -385,7 +403,36 @@ class ZALiAWorld(World):
             == Options.StartingQuest.option_quest_2
         ):
             item.classification = ItemClass.progression
+        if name == ITEM_CONTAINER_MP and getattr(self, "spell_mp_pieces", None):
+            item.classification = ItemClass.progression
         return item
+
+    # a spell only counts once there is enough max MP to cast it, so every rule sees that
+    def collect_item(self, state, item, remove=False):
+        name = super().collect_item(state, item, remove)
+        if name in getattr(self, "spell_mp_pieces", {}):
+            return name + OWNED_SPELL
+        return name
+
+    def collect(self, state, item) -> bool:
+        changed = super().collect(state, item)
+        if changed:
+            self._update_castable(state)
+        return changed
+
+    def remove(self, state, item) -> bool:
+        changed = super().remove(state, item)
+        if changed:
+            self._update_castable(state)
+        return changed
+
+    def _update_castable(self, state) -> None:
+        items = state.prog_items[self.player]
+        for spell, pieces in getattr(self, "spell_mp_pieces", {}).items():
+            if items[spell + OWNED_SPELL] and items[ITEM_CONTAINER_MP] >= pieces:
+                items[spell] = 1
+            else:
+                items.pop(spell, None)
 
     def get_filler_item_name(self) -> str:
         filler_list = list(Items.item_dict_filler.keys())

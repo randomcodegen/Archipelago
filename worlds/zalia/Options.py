@@ -480,7 +480,11 @@ class StartingAttackLevel(Range):
 
 
 class StartingMagicLevel(Range):
-    """What Magic level to start at.\n\nNote: this is a handicap and does not affect randomization logic."""
+    """What Magic level to start at.
+
+    Logic only uses it for spell costs:
+    Fairy needs 3 extra Magic pieces below level 5,
+    Thunder needs 6 below level 8 and 3 at level 8."""
 
     display_name = "Starting Magic Level"
     range_start = 1

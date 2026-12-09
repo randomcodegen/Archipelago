@@ -28,8 +28,7 @@ def margins(positions):
 def inside_map(shore, positions):
     x, y = shore % SIZE, shore // SIZE
     return all(
-        SIZE < p < SIZE * (SIZE - 1)
-        and 0 < p % SIZE < SIZE - 1
+        terrain.walkable_area(p)
         and abs(p % SIZE - x) <= 26
         and abs(p // SIZE - y) <= 26
         for p in positions

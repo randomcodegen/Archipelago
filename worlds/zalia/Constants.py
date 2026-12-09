@@ -47,6 +47,22 @@ SPELL_ENIGMA: str = "Spell: Enigma"
 SPELL_THUNDER: str = "Spell: Thunder"
 SPELL_SUMMON: str = "Spell: Summon"
 
+# magic level 1-9 MP costs and the client's rando cap (init_data_spells_1a.gml)
+# every other spell fits in the starting magic
+SPELL_MP_COSTS = {
+    SPELL_FAIRY: ((160, 160, 120, 120, 80, 80, 80, 80, 60), 128),
+    SPELL_THUNDER: ((240,) * 6 + (200, 128, 96), 160),
+}
+
+
+OWNED_SPELL = " (owned)"  # logic-only name for a spell held without enough MP
+
+
+def spell_mp_pieces(cost: int) -> int:
+    """MP pieces needed past the starting 3 containers (32 MP, 3 pieces each)"""
+    return max(0, -(-cost // 32) - 3) * 3
+
+
 # Skills
 SKILL_STAB_DOWN: str = "Skill: Stab Down"
 SKILL_STAB_UP: str = "Skill: Stab Up"

@@ -7,6 +7,8 @@ import math
 import random
 
 SIZE = 256
+# the 480x270 game camera stops here, so the player can't step past these tiles
+WALK_X, WALK_Y = (17, 238), (10, 245)
 WATER, MOUNTAIN, BOULDER = 0x580, 0x410, 0x460
 SWAMP = (0x438, 0x439, 0x43A, 0x43B)
 ROAD = 0x4F0
@@ -43,6 +45,10 @@ _NEIGHBORS = tuple(_grid_neighbors(pos) for pos in range(SIZE * SIZE))
 
 
 # coastal proposals can briefly contain out-of-grid positions
+def walkable_area(pos):
+    return WALK_X[0] <= pos % SIZE <= WALK_X[1] and WALK_Y[0] <= pos // SIZE <= WALK_Y[1]
+
+
 def neighbors(pos):
     return _NEIGHBORS[pos] if 0 <= pos < SIZE * SIZE else _grid_neighbors(pos)
 
@@ -649,6 +655,7 @@ def shallow_islands(
                     or abs(p // SIZE - shore // SIZE) > 24
                     for p in footprint
                 )
+                or not all(walkable_area(p) for p in changed)
                 or any(terrain[p] != WATER for p in changed | water)
                 or any(continents[p] not in (-1, continent) for p in footprint)
             ):
@@ -1319,8 +1326,8 @@ def continent_masks(seed, native_areas):
         0, math.tau
     )
     domains, shore_distance = [set(), set()], [{}, {}]
-    for y in range(7, 249):
-        for x in range(7, 249):
+    for y in range(WALK_Y[0], WALK_Y[1] + 1):
+        for x in range(WALK_X[0], WALK_X[1] + 1):
             along = -ny * x + nx * y
             d = (
                 nx * x
@@ -1505,9 +1512,14 @@ def continent_masks(seed, native_areas):
                 value -= (noise[p] - 0.5) * (0.5 if i < generated else 0.15)
                 score = min(score, value)
             # round intersections with the sea boundary instead of slicing the profile flat
+            x, y = p % SIZE, p // SIZE
+            border = min(x - WALK_X[0], WALK_X[1] - x, y - WALK_Y[0], WALK_Y[1] - y)
             profile, edge = (
                 30 * (math.sqrt(max(0, score)) - 1),
-                shore_distance[c][p] + shore_noise[p] * 12,
+                max(
+                    shore_distance[c][p] + shore_noise[p] * 12,
+                    shore_noise[p] * 6 - border,
+                ),
             )
             rounded = max(profile, edge) + max(0, 10 - abs(profile - edge)) ** 2 / 40
             if score < 1 if p in protected else rounded < 0:
@@ -2617,6 +2629,12 @@ def validate(packet):
         v not in (-1, 0, 1) for v in packet["continents"]
     ):
         raise ValueError("Invalid procedural climate or continent")
+    gate_tiles = {t for g in packet["gates"] for t in g["tiles"]}
+    if any(
+        (not s or p in gate_tiles) and not walkable_area(p)
+        for p, s in enumerate(packet["solid"])
+    ):
+        raise ValueError("Walkable land lies where the camera can't follow")
     land = sum(c >= 0 for c in packet["continents"])
     if not land or not 0.45 <= sum(not s for s in packet["solid"]) / land <= 0.8:
         raise ValueError("Procedural mainlands are too open or cramped")

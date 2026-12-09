@@ -15,6 +15,8 @@ from types import FunctionType, SimpleNamespace
 
 from BaseClasses import Entrance, Location
 
+from .Constants import ITEM_CONTAINER_MP
+
 
 class Expression:
     def __init__(self, op, *args):
@@ -195,7 +197,12 @@ def export_map_logic(world):
             return Expression("item", name)
 
         def has(self, name, player, count=1):
-            return self.count(name, player) >= count
+            result = self.count(name, player) >= count
+            # mirrors World.collect: the spell needs enough max MP
+            pieces = getattr(world, "spell_mp_pieces", {}).get(name)
+            if pieces:
+                result = _all((result, self.count(ITEM_CONTAINER_MP, player) >= pieces))
+            return result
 
         def can_reach_region(self, name, player):
             assert player == world.player

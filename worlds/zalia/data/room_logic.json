@@ -47274,7 +47274,7 @@
         "auto_light": false
       },
       "ap_anchor": null,
-      "ap_locations": { "114": "_dk_spawn_item0", "118": "_dk_spawn_item0" }
+      "ap_locations": { "114": "_dk_spawn_item1", "118": "_dk_spawn_item0" }
     },
     "PalcD_02": {
       "id": "PalcD_02",
@@ -53114,7 +53114,7 @@
         "auto_light": false
       },
       "ap_anchor": null,
-      "ap_locations": { "130": "_dk_spawn_item0", "134": "_dk_spawn_item0" }
+      "ap_locations": { "130": "_dk_spawn_item1", "134": "_dk_spawn_item0" }
     },
     "PalcE_14": {
       "id": "PalcE_14",
@@ -54578,7 +54578,7 @@
         "auto_light": false
       },
       "ap_anchor": null,
-      "ap_locations": { "138": "_dk_spawn_item0", "147": "_dk_spawn_item0" }
+      "ap_locations": { "138": "_dk_spawn_item1", "147": "_dk_spawn_item0" }
     },
     "PalcF_02": {
       "id": "PalcF_02",
@@ -57346,7 +57346,7 @@
         "auto_light": false
       },
       "ap_anchor": null,
-      "ap_locations": { "144": "_dk_spawn_item0", "150": "_dk_spawn_item0" }
+      "ap_locations": { "144": "_dk_spawn_item1", "150": "_dk_spawn_item0" }
     },
     "PalcF_14": {
       "id": "PalcF_14",
@@ -57871,7 +57871,7 @@
         "auto_light": false
       },
       "ap_anchor": null,
-      "ap_locations": { "145": "_dk_spawn_item0", "151": "_dk_spawn_item0" }
+      "ap_locations": { "145": "_dk_spawn_item1", "151": "_dk_spawn_item0" }
     },
     "PalcF_18": {
       "id": "PalcF_18",
@@ -99438,7 +99438,7 @@
       "origin": "L0",
       "target": "M1",
       "line": null,
-      "rule": true
+      "rule": false
     },
     {
       "room": "TownA_10",
@@ -99487,7 +99487,7 @@
       "origin": "M0",
       "target": "M1",
       "line": null,
-      "rule": true
+      "rule": false
     },
     {
       "room": "TownA_10",
@@ -99592,7 +99592,7 @@
       "origin": "M2",
       "target": "M1",
       "line": null,
-      "rule": true
+      "rule": false
     },
     {
       "room": "TownA_10",
@@ -99634,14 +99634,14 @@
       "origin": "M3",
       "target": "M0",
       "line": null,
-      "rule": "Jump"
+      "rule": true
     },
     {
       "room": "TownA_10",
       "origin": "M3",
       "target": "M1",
       "line": null,
-      "rule": true
+      "rule": false
     },
     {
       "room": "TownA_10",
@@ -99690,7 +99690,7 @@
       "origin": "M4",
       "target": "M1",
       "line": null,
-      "rule": true
+      "rule": false
     },
     {
       "room": "TownA_10",
@@ -99739,7 +99739,7 @@
       "origin": "M5",
       "target": "M1",
       "line": null,
-      "rule": true
+      "rule": false
     },
     {
       "room": "TownA_10",
@@ -99788,7 +99788,7 @@
       "origin": "R0",
       "target": "M1",
       "line": null,
-      "rule": true
+      "rule": false
     },
     {
       "room": "TownA_10",
@@ -100901,7 +100901,7 @@
       "origin": "L0",
       "target": "M0",
       "line": null,
-      "rule": true
+      "rule": false
     },
     {
       "room": "TownA_57",
@@ -100936,7 +100936,7 @@
       "origin": "R0",
       "target": "M0",
       "line": null,
-      "rule": true
+      "rule": false
     },
     {
       "room": "TownA_58",
@@ -100978,7 +100978,7 @@
       "origin": "L0",
       "target": "D0",
       "line": null,
-      "rule": true
+      "rule": "Glove OR Quest1"
     },
     {
       "room": "TownA_5B",
@@ -102951,6 +102951,13 @@
       "line": 5539,
       "rule": "No stated requirement",
       "lighting": "moderate"
+    },
+    {
+      "room": "TownA_6E",
+      "origin": "L0",
+      "target": "M0",
+      "line": null,
+      "rule": false
     }
   ]
 }

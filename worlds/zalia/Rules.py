@@ -1068,7 +1068,7 @@ def set_rules(world: "ZALiAWorld"):
 
     # --- Palace 5 (Palace on the Sea) ---
 
-    _add_loc_rule(_gloc("P5 Key 2"), lambda state: _any(state, SPELL_JUMP, ITEM_GLOVE))
+    _add_loc_rule(_gloc("P5 Key 2"), lambda state: _has(state, ITEM_GLOVE))
     # Key 3 ($0F): FAIRY + 1 key + JUMP. key count is in LOCATION_KEY_REQS
     _add_loc_rule(_gloc("P5 Key 3"), lambda state: _has(state, SPELL_JUMP))
     # Key 4 ($13): FAIRY + 1 key + JUMP. key count is in LOCATION_KEY_REQS
@@ -1264,8 +1264,9 @@ def set_rules(world: "ZALiAWorld"):
         and _all(state, ITEM_GLOVE, SKILL_STAB_DOWN),
     )
     _add_loc_rule(
-        _gloc("PBag: Dead end room right of 1st elevator"), lambda state: True
-    )  # GML: just P7 access
+        _gloc("PBag: Dead end room right of 1st elevator"),
+        lambda state: _has(state, SPELL_JUMP),
+    )
     _add_loc_rule(
         _gloc("PBag: Room with 2 Fokkeru and a pit down under block bridge"),
         lambda state: _has(state, ITEM_GLOVE),
@@ -1283,17 +1284,19 @@ def set_rules(world: "ZALiAWorld"):
     _add_loc_rule(
         _gloc("PBag: Location right of L7 room"),
         lambda state: _great_palace_locks_open(state)
-        and _all(state, ITEM_GLOVE, SKILL_STAB_DOWN),
+        and _all(state, ITEM_GLOVE, SKILL_STAB_DOWN, SPELL_JUMP),
     )
     _add_loc_rule(
         _gloc("PBag: Room below L7 room"),
         lambda state: _great_palace_locks_open(state)
-        and _all(state, ITEM_GLOVE, SKILL_STAB_DOWN),
+        and _all(state, ITEM_GLOVE, SKILL_STAB_DOWN)
+        and (_hard_logic or _has(state, SPELL_JUMP) or _has(state, SKILL_STAB_UP)),
     )
     # "PBag: Next to fast travel" (GP room $3C)
     _add_loc_rule(
         _gloc("PBag: Dead end room below top right falling blocks room"),
-        lambda state: _great_palace_locks_open(state) and _has(state, ITEM_GLOVE),
+        lambda state: _great_palace_locks_open(state)
+        and _all(state, ITEM_GLOVE, SPELL_JUMP),
     )
     # Victory condition
 

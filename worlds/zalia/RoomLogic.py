@@ -198,6 +198,8 @@ def parse_rule(value, world):
         if isinstance(node, ast.Name):
             if node.id == "HardLogic":
                 return bool(world.options.hard_logic_tricks.value)
+            if node.id in ("Quest1", "Quest2"):
+                return world.options.starting_quest.value == int(node.id[-1])
             if node.id.startswith("SpellSequence"):
                 seq = world.spell_sequences[node.id[-2:]]
                 return conjunction(*(("has", spell, 1) for spell in seq))

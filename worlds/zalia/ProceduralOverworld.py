@@ -163,6 +163,36 @@ def connected_rooms(catalog, rooms, quest):
         yield seen
 
 
+def bridge_kinds(sources, rooms, components):
+    """A lone bridge only works both ways if each side spawns at the room end that
+    exits to the far bank. Two bridge ends of one indoor route form one long bridge.
+    Returns (pairs ordered west/north end first, one-way lone bridges)."""
+    bridges = [s for s in sources if s["tile"] in (0x4B2, 0x4B3)]
+    pairs = []
+    for connected in components:
+        ends = [s for s in bridges if connected.intersection(s["rooms"])]
+        if len(ends) == 2 and ends[0]["tile"] == ends[1]["tile"]:
+            horizontal = ends[0]["tile"] == 0x4B2
+            ends.sort(key=lambda s: s["old_pos"] % 256 if horizontal else s["old_pos"] // 256)
+            pairs.append(tuple(s["old_pos"] for s in ends))
+    paired = {p for pair in pairs for p in pair}
+
+    def exits_outside(target):
+        rid, code = target[1:-2], target[-2:]
+        port = "MRL?D???U"[int(code[0], 16)] + str(int(code[1], 16))
+        return any(e["id"] == port and e.get("outside") for e in rooms.get(rid, {}).get("exits", ()))
+
+    one_way = set()
+    for s in bridges:
+        if s["old_pos"] in paired:
+            continue
+        forward, back = (1, 2) if s["tile"] == 0x4B2 else (4, 8)
+        ends = [s["native_metadata"].get(f"{d:02X}_Exit") for d in (forward, back)]
+        if not all(ends) or ends[0] == ends[1] or not all(map(exits_outside, ends)):
+            one_way.add(s["old_pos"])
+    return pairs, one_way
+
+
 def reward_weights(catalog, components, check_rooms):
     """rough placement score. the room rules still check the final map."""
     weights = {}
@@ -327,6 +357,7 @@ def generate(catalog, seed, options, check_rooms=None):
     cave_pairs = sorted(
         pair for pair in cave_pairs if all(counts[identity] == 1 for identity in pair)
     )
+    bridge_pairs, one_way_bridges = bridge_kinds(sources, rooms, components)
     model = terrain.generate(
         seed,
         sources,
@@ -342,6 +373,8 @@ def generate(catalog, seed, options, check_rooms=None):
         travel_groups=travel_groups,
         cave_pairs=cave_pairs,
         island_exclusions=island_exclusions,
+        bridge_pairs=bridge_pairs,
+        one_way_bridges=one_way_bridges,
     )
     settings = dict(
         model["settings"],
@@ -506,7 +539,7 @@ def generate(catalog, seed, options, check_rooms=None):
             ],
             native=[[p for p, _, _ in area["cells"]] for area in model["native_areas"]],
         )
-    validate(catalog, packet)
+    validate(catalog, packet, fresh=True)
     return packet
 
 
@@ -541,7 +574,8 @@ def surface_returns(catalog, entrances, solid):
     return result
 
 
-def validate(catalog, packet):
+def validate(catalog, packet, fresh=False):
+    """fresh: also run checks added after release, which recorded seeds may fail"""
     if packet.get("version") != 2 or packet.get("catalog") != catalog["source_hash"]:
         raise ValueError(
             "Procedural overworld catalog or protocol differs from this APWorld."
@@ -694,6 +728,8 @@ def validate(catalog, packet):
         for p in region["site_ids"]
     }
     by_id = {f'{s["old_pos"]:04X}': s for s in catalog["sites"]}
+    if fresh:
+        validate_bridges(catalog, packet, cells, solid, fixed, by_id)
     if settings.get("entrance_shuffle_preserve_gates"):
         zones = {
             source: approach_zone(labels, int(pos, 16), by_id[source])
@@ -785,6 +821,54 @@ def validate(catalog, packet):
     if "checksum" in packet and packet["checksum"] != checksum:
         raise ValueError("Procedural overworld checksum differs.")
     packet["checksum"] = checksum
+
+
+def validate_bridges(catalog, packet, cells, solid, fixed, by_id):
+    """every moved bridge must be crossable from the bank the player stands on"""
+    tiles = [int(cells[i : i + 4], 16) for i in range(0, len(cells), 10)]
+    rooms = json.loads(pkgutil.get_data(__package__, "data/room_logic.json"))["rooms"]
+    pairs, one_way = bridge_kinds(
+        catalog["sites"], rooms, connected_rooms(catalog, rooms, packet["quest"])
+    )
+    # entrance shuffle may move bridge rooms off their bridge, then there's nothing to check
+    pos_of = {
+        int(k, 16): int(v, 16)
+        for k, v in packet["entrances"].items()
+        if k not in packet["inactive"]
+        and k not in fixed
+        and packet["destinations"].get(k, k) == k
+    }
+    for a, b in pairs:
+        if a not in pos_of or b not in pos_of:
+            continue
+        tile = by_id[f"{a:04X}"]["tile"]
+        step = 1 if tile == 0x4B2 else 256
+        start, end = pos_of[a], pos_of[b]
+        if (
+            end - start < 2 * step
+            or (end - start) % step
+            or (step == 1 and start // 256 != end // 256)
+            or any(tiles[p] != tile or solid[p] for p in range(start, end + step, step))
+        ):
+            raise ValueError("Bridge route ends must face each other across one bridge")
+    for p in one_way:
+        if p not in pos_of:
+            continue
+        tile = by_id[f"{p:04X}"]["tile"]
+        step = 1 if tile == 0x4B2 else 256
+        span = [pos_of[p]]
+        for sign in (-1, 1):
+            q = pos_of[p] + sign * step
+            while tiles[q] == tile and not solid[q]:
+                span.append(q)
+                q += sign * step
+        banks = (min(span) - step, max(span) + step)
+        blocked = solid[:]
+        for q in span:
+            blocked[q] = 1
+        labels, _ = terrain.components(blocked)
+        if not labels[banks[0]] == labels[banks[1]] >= 0:
+            raise ValueError("A one-way bridge needs a walk around it")
 
 
 def validate_piers(packet, solid):

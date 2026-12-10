@@ -192,11 +192,16 @@ def export_map_logic(world):
         return result
 
     class State:
+        # make sure slotlock does not break gen.
+        # locked slot can't play yet
         def count(self, name, player):
-            assert player == world.player
+            if player != world.player:
+                return 999
             return Expression("item", name)
 
         def has(self, name, player, count=1):
+            if player != world.player:
+                return True
             result = self.count(name, player) >= count
             # mirrors World.collect: the spell needs enough max MP
             pieces = getattr(world, "spell_mp_pieces", {}).get(name)
@@ -205,7 +210,8 @@ def export_map_logic(world):
             return result
 
         def can_reach_region(self, name, player):
-            assert player == world.player
+            if player != world.player:
+                return True
             return Expression(
                 "region", region_ids[world.multiworld.get_region(name, player).name]
             )

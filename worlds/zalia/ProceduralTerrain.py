@@ -101,6 +101,23 @@ def approach_masks(pos, solid):
     return tuple(masks)
 
 
+def splits_area(pos, solid, walls=frozenset()):
+    """stepping on an entrance goes inside, so it and the other entrances (walls)
+    must not be the only link between its sides"""
+    sides = {n for n in neighbors(pos) if not solid[n] and n not in walls}
+    if len(sides) < 2:
+        return False
+    start = sides.pop()
+    seen, queue = {pos, start}, deque([start])
+    while queue and sides:
+        for n in neighbors(queue.popleft()):
+            if n not in seen and not solid[n] and n not in walls:
+                seen.add(n)
+                sides.discard(n)
+                queue.append(n)
+    return bool(sides)
+
+
 def entrance_approaches_fit(groups, masks, bridge=False):
     if bridge:
         # bridge ends remain approachable from their own banks
@@ -182,6 +199,15 @@ def terrain_noise(rng, positions, scales=((18, 0.6), (9, 0.28), (4, 0.12))):
             bottom = grid[y + 1][x] * (1 - fx) + grid[y + 1][x + 1] * fx
             values[p] += weight * (top * (1 - fy) + bottom * fy)
     return values
+
+
+def banks_joined(solid, tiles, banks):
+    """a one-way bridge needs a walk around it, since one side can't cross"""
+    blocked = solid[:]
+    for p in tiles:
+        blocked[p] = 1
+    labels, _ = components(blocked)
+    return labels[banks[0]] == labels[banks[1]] >= 0
 
 
 def river_channel(rng, center, step, half_width, allowed):
@@ -1554,6 +1580,8 @@ def generate(
     travel_groups=(),
     cave_pairs=(),
     island_exclusions=None,
+    bridge_pairs=(),
+    one_way_bridges=(),
 ):
     if death_mountain_layout == "regional":
         death_mountain_layout = "scattered"
@@ -1616,7 +1644,14 @@ def generate(
         placement_rng = random.Random(f'{seed}:{region["name"]}:continents')
         placement_rng.shuffle(pool)
         first = placement_rng.randrange(2)
-        assignments.update((old, (i + first) % 2) for i, old in enumerate(pool))
+        # both ends of a bridge pair share a continent, singles placed after keep the split even
+        pairs = [(a, b) for a, b in bridge_pairs if a in pool and b in pool]
+        paired = {p for pair in pairs for p in pair}
+        counts = [0, 0]
+        for unit in pairs + [(p,) for p in pool if p not in paired]:
+            side = first if counts[0] == counts[1] else counts.index(min(counts))
+            counts[side] += len(unit)
+            assignments.update(dict.fromkeys(unit, side))
     travel_sites = {p for group in travel_groups for p in group}
     for group in travel_groups:
         # a cave with several entrances only moves if all of them can
@@ -1626,6 +1661,10 @@ def generate(
         else:
             for p in group:
                 assignments.pop(p, None)
+    for a, b in bridge_pairs:  # both ends share one bridge
+        if (a in assignments) != (b in assignments) or assignments.get(a) != assignments.get(b):
+            assignments.pop(a, None)
+            assignments.pop(b, None)
     source_sites = [
         dict(s, continent=assignments.get(s["old_pos"], s["continent"]))
         for s in source_sites
@@ -1926,10 +1965,19 @@ def generate(
                     f"Could not place {kind}-gated area {pocket+1} on continent {continent+1}"
                 )
 
+    # both ends of a bridge route share one long bridge, so each side crosses to the other
+    partner = {}
+    for a, b in bridge_pairs:
+        if a not in fixed_sites and b not in fixed_sites:
+            partner[a], partner[b] = b, a
+    first_ends = {a for a, _ in bridge_pairs if a in partner}
     crossings = []
     for source in sorted(source_sites, key=lambda s: s["old_pos"]):
         if source["tile"] not in (0x4B2, 0x4B3) or source["old_pos"] in fixed_sites:
             continue
+        if source["old_pos"] in partner and source["old_pos"] not in first_ends:
+            continue
+        pair = partner.get(source["old_pos"])
         continent = source["continent"]
         labels, groups = components(solid)
         pocket_zones = {labels[g["inside"]] for g in gates if not g.get("shortcut")}
@@ -1943,7 +1991,7 @@ def generate(
         allowed = set(main) - occupied
         for attempt in range(2000):
             center = rng.choice(main)
-            half_width = rng.choice((0, 1, 1, 2))
+            half_width = rng.choice((2, 3) if pair else (0, 1, 1, 2))
             tiles = [
                 center + side * step for side in range(-half_width, half_width + 1)
             ]
@@ -1970,21 +2018,31 @@ def generate(
                 terrain[p], solid[p] = WATER, 1
             for p in tiles:
                 terrain[p] = source["tile"]
-            if len(components(solid)[1]) != len(groups):
+            if len(components(solid)[1]) != len(groups) or (
+                source["old_pos"] in one_way_bridges
+                and not banks_joined(solid, tiles, banks)
+            ):
                 for p, tile in previous.items():
                     terrain[p], solid[p] = tile, 0
                 continue
-            crossings.append(
-                dict(
-                    old_pos=source["old_pos"],
-                    pos=center,
-                    tile=source["tile"],
-                    tiles=tiles,
-                    banks=banks,
-                    water=sorted(water),
-                    footprint=sorted(footprint),
-                )
+            ends = (
+                {source["old_pos"]: tiles[0], pair: tiles[-1]}
+                if pair
+                else {source["old_pos"]: center}
             )
+            for old_pos, pos in ends.items():
+                crossings.append(
+                    dict(
+                        old_pos=old_pos,
+                        pos=pos,
+                        tile=source["tile"],
+                        tiles=tiles,
+                        banks=banks,
+                        water=sorted(water),
+                        footprint=sorted(footprint),
+                        **({"pair": partner[old_pos]} if pair else {}),
+                    )
+                )
             occupied.update(footprint)
             break
         else:
@@ -2228,6 +2286,7 @@ def generate(
                 dict(source, pos=pos, route_pos=pos, zone=labels[pos], native_area=None)
             )
             continue
+        walls = {s["pos"] for s in sites if s["tile"] not in (0x4B2, 0x4B3)}
         continent = source["continent"]
         zones = [
             z
@@ -2286,7 +2345,10 @@ def generate(
         zones = [
             z
             for z in zones
-            if any(p not in used and in_native_area(p) for p in positions[z])
+            if any(
+                p not in used and in_native_area(p) and not splits_area(p, solid, walls)
+                for p in positions[z]
+            )
         ]
         if not zones:
             raise ValueError(
@@ -2314,7 +2376,11 @@ def generate(
                 )[0]
             )
         )
-        choices = [p for p in positions[zone] if p not in used and in_native_area(p)]
+        choices = [
+            p
+            for p in positions[zone]
+            if p not in used and in_native_area(p) and not splits_area(p, solid, walls)
+        ]
         if source["tile"] == 0x4C0:
             recessed = [
                 p
@@ -2345,7 +2411,9 @@ def generate(
         if first_town and mains[0] in zones:
             zone = mains[0]
             choices = [
-                p for p in positions[zone] if p not in used and in_native_area(p)
+                p
+                for p in positions[zone]
+                if p not in used and in_native_area(p) and not splits_area(p, solid, walls)
             ]
             sample = choices
         entry_groups = entrance_direction_groups(source)
@@ -2430,6 +2498,14 @@ def generate(
         [s for s in sites if s.get("entrance_shuffle_eligible") is not False],
         {tile for palette in PALETTES.values() for tile in palette} | {ROAD},
     )
+    walls = {s["pos"] for s in sites if s["tile"] not in (0x4B2, 0x4B3)}
+    if any(
+        not s["native_area"]
+        and s["tile"] not in (0x4B2, 0x4B3)
+        and splits_area(s["pos"], solid, walls)
+        for s in sites
+    ):
+        raise ValueError("An entrance is the only link between two walking areas")
     graph = []
     for gate in gates:
         adjacent = gate_zones(labels, gate)
@@ -2903,7 +2979,7 @@ def validate(packet):
             or labels[approach] != site["zone"]
             or packet["continents"][p] != site["continent"]
         ):
-            raise ValueError("A site was placed outside its assigned area")
+            raise ValueError(f"A site was placed outside its assigned area")
         if site["native_area"]:
             if (
                 p != site["old_pos"]
@@ -3010,13 +3086,22 @@ def validate(packet):
         step = 1 if s["tile"] == 0x4B2 else SIZE
         across = SIZE if step == 1 else 1
         half_width = len(c["tiles"]) // 2 if c else 0
+        center = c["tiles"][half_width] if c and c["tiles"] else s["pos"]
+        if c and c.get("pair") is not None:
+            # a bridge route's two ends sit on the first and last plank of one bridge
+            positions = {t["old_pos"]: t["pos"] for t in packet["sites"]}
+            ends = sorted((s["pos"], positions.get(c["pair"])), key=lambda p: (p is None, p))
+            if len(c["tiles"]) not in (5, 7) or ends != [c["tiles"][0], c["tiles"][-1]]:
+                raise ValueError("Bridge route ends must share one bridge")
+        elif c and c["pos"] != center:
+            c = None
         if (
             not c
-            or len(c["tiles"]) not in (1, 3, 5)
+            or len(c["tiles"]) not in (1, 3, 5, 7)
             or c["tiles"]
-            != [s["pos"] + d * step for d in range(-half_width, half_width + 1)]
+            != [center + d * step for d in range(-half_width, half_width + 1)]
             or c["banks"]
-            != [s["pos"] - (half_width + 1) * step, s["pos"] + (half_width + 1) * step]
+            != [center - (half_width + 1) * step, center + (half_width + 1) * step]
         ):
             raise ValueError("Bridge geometry disagrees with its orientation")
         if (

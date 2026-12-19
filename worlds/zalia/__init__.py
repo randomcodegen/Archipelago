@@ -113,7 +113,8 @@ class ZALiAWorld(World):
         self.spell_mp_pieces = {
             spell: pieces
             for spell, (costs, cap) in SPELL_MP_COSTS.items()
-            if (pieces := spell_mp_pieces(min(cap, costs[level - 1])))
+            if self.options.magic_container_logic.value
+            and (pieces := spell_mp_pieces(min(cap, costs[level - 1])))
         }
 
         from .Overworld import prepare_world as prepare_overworld
@@ -523,6 +524,7 @@ class ZALiAWorld(World):
             "randomize_item_locations",
             "shuffled_items",
             "remove_magical_key",
+            "magic_container_logic",
             "spell_shuffle",
             "stat_variation",
             "limit_obscure_locations",

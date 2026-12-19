@@ -270,9 +270,10 @@ LOCATION_KEY_REQS: dict = {
     "P2 Key 4": None,
     "P2 Container Piece location": (KEY_MIDORO, 1),
     "P2 Item location": (KEY_MIDORO, 4),
-    # 3 keys, so either locked-door route works without getting stuck
+    # worst case: keys spent on every other reachable door first
     "PBag: P2 falling-block room": (KEY_MIDORO, 3),
-    "PBag: P2 Iron Knuckle room": (KEY_MIDORO, 3),
+    # ZALiA moved the boss-route lock before this room, so both other doors can eat keys
+    "PBag: P2 Iron Knuckle room": (KEY_MIDORO, 4),
     # ---- Island Palace (4 keys) ----
     "P3 Key 1": None,
     "P3 Key 2": None,

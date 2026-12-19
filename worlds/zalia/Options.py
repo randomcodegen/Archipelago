@@ -39,6 +39,14 @@ class RemoveMagicalKey(Toggle):
     display_name = "Remove Magical Key"
 
 
+class MagicContainerLogic(DefaultOnToggle):
+    """Fairy and Thunder only count in logic once you have enough Magic pieces
+    to cast them at your starting Magic level.
+    Off: spells count as soon as you have them, which may need Magic level grinding."""
+
+    display_name = "Magic Container Logic"
+
+
 class LimitObscureLocations(Toggle):
     """Some item locations are obscure, making the time it takes to get to one fairly lengthy.\n
     Enabling this limits the chance a progression item will be placed at an obscure location.
@@ -278,7 +286,8 @@ class RandomizeTownLocations(Toggle):
 class RandomizeOverworld(Choice):
     """Vanilla keeps the original map.
     Native varies terrain inside existing access boundaries.
-    Procedural creates two random continents."""
+    Procedural creates two random continents.
+    Native and procedural each have their own settings group."""
 
     display_name = "Overworld Generation"
     option_vanilla = 0
@@ -288,7 +297,8 @@ class RandomizeOverworld(Choice):
 
 
 class DeathMountainLayout(Choice):
-    """Procedural maps only. Vanilla keeps Death Mountain as is.
+    """Procedural maps only. Ignored on other maps.
+    Vanilla keeps Death Mountain as is.
     Scattered spreads its entrances over West Hyrule, worldwide over both continents."""
 
     display_name = "Death Mountain Layout"
@@ -300,7 +310,8 @@ class DeathMountainLayout(Choice):
 
 
 class MazeIslandLayout(Choice):
-    """Procedural maps only. Vanilla keeps Maze Island as is.
+    """Procedural maps only. Ignored on other maps.
+    Vanilla keeps Maze Island as is.
     Scattered spreads its entrances over East Hyrule, worldwide over both continents."""
 
     display_name = "Maze Island Layout"
@@ -312,9 +323,14 @@ class MazeIslandLayout(Choice):
 
 
 class EntranceShuffle(Choice):
-    """Procedural maps: vanilla keeps destinations, death_mountain shuffles Death Mountain caves,
-    caves shuffles all caves, all also mixes in towns and palaces.
-    Vanilla and native maps: caves and all swap dead-end caves and secret tiles between regions.
+    """Moves entrances to other places on the map.
+    Procedural maps:
+    - death_mountain: shuffles Death Mountain caves.
+    - caves: shuffles all caves.
+    - all: also mixes in towns and palaces.
+    Vanilla and native maps:
+    - caves and all: swap dead-end caves and secret tiles between regions.
+    - death_mountain: no effect.
     """
 
     display_name = "Overworld Entrance Shuffle"
@@ -326,13 +342,17 @@ class EntranceShuffle(Choice):
 
 
 class EntranceShufflePreserveGates(Toggle):
-    """Procedural maps: keep each destination in its walking area, so shuffled entrances don't bypass item gates."""
+    """Procedural maps only. Ignored on other maps.
+    Keeps each shuffled destination in its walking area, so entrances don't bypass item gates."""
 
     display_name = "Entrance Shuffle: Preserve Overworld Gates"
 
 
 class OverworldStyle(Choice):
-    """base for the four native area styles below"""
+    """Native maps only. Ignored on other maps.
+    Vanilla: unchanged.
+    Cave shuffle: caves swap places within each walking area.
+    Terrain shuffle: caves swap too, and terrain and paths are redrawn."""
 
     option_vanilla = 0
     option_cave_shuffle = 1
@@ -341,49 +361,54 @@ class OverworldStyle(Choice):
 
 
 class OverworldWestStyle(OverworldStyle):
-    """Native maps: how much West Hyrule changes.
-    Vanilla keeps it. Cave shuffle swaps caves within each walking area.
-    Terrain shuffle swaps caves too and redraws terrain and paths.
-    Moving caves between regions is entrance_shuffle.
+    """Native maps only. Ignored on other maps.
+    How much West Hyrule changes.
+    Vanilla: unchanged.
+    Cave shuffle: caves swap places within each walking area.
+    Terrain shuffle: caves swap too, and terrain and paths are redrawn.
     Towns, palaces, gates, coasts and water crossings stay vanilla."""
 
     display_name = "Native Overworld: West Hyrule"
 
 
 class OverworldEastStyle(OverworldStyle):
-    """Native maps: how much East Hyrule changes.
-    Vanilla keeps it. Cave shuffle swaps caves within each walking area.
-    Terrain shuffle swaps caves too and redraws terrain and paths.
-    Moving caves between regions is entrance_shuffle.
+    """Native maps only. Ignored on other maps.
+    How much East Hyrule changes.
+    Vanilla: unchanged.
+    Cave shuffle: caves swap places within each walking area.
+    Terrain shuffle: caves swap too, and terrain and paths are redrawn.
     Towns, palaces, gates, coasts and water crossings stay vanilla."""
 
     display_name = "Native Overworld: East Hyrule"
 
 
 class OverworldDeathMountainStyle(OverworldStyle):
-    """Native maps: how much Death Mountain changes.
-    Vanilla keeps it. Cave shuffle swaps caves within each walking area.
-    Terrain shuffle swaps caves too and redraws terrain and paths.
-    Moving caves between regions is entrance_shuffle.
-    """
+    """Native maps only. Ignored on other maps.
+    How much Death Mountain changes.
+    Vanilla: unchanged.
+    Cave shuffle: caves swap places within each walking area.
+    Terrain shuffle: caves swap too, and terrain and paths are redrawn."""
 
     display_name = "Native Overworld: Death Mountain"
 
 
 class OverworldMazeIslandStyle(OverworldStyle):
-    """Native maps: how much Maze Island changes.
-    Vanilla keeps it. Cave shuffle swaps caves within each walking area.
-    Terrain shuffle swaps caves too and redraws terrain and paths.
-    Moving caves between regions is entrance_shuffle.
-    """
+    """Native maps only. Ignored on other maps.
+    How much Maze Island changes.
+    Vanilla: unchanged.
+    Cave shuffle: caves swap places within each walking area.
+    Terrain shuffle: caves swap too, and terrain and paths are redrawn."""
 
     display_name = "Native Overworld: Maze Island"
 
 
 class OverworldClimate(Choice):
-    """Terrain mix of generated land: classic forms mixed regions,
-    chaos picks a random terrain for every tile,
-    wetlands favors swamp/forest, scrubland favors desert/grass/graves."""
+    """Native (terrain shuffle) and procedural maps. Ignored on vanilla maps.
+    Terrain mix of generated land.
+    Classic: mixed regions.
+    Chaos: a random terrain for every tile.
+    Wetlands: mostly swamp and forest.
+    Scrubland: mostly desert, grass and graves."""
 
     display_name = "Overworld Climate"
     option_classic = 0
@@ -394,7 +419,8 @@ class OverworldClimate(Choice):
 
 
 class OverworldOpening(Choice):
-    """Procedural maps: how many checks the start offers before any items.
+    """Procedural maps only. Ignored on other maps.
+    How many checks the start offers before any items.
     Tight aims for 8 or fewer, wide for 12 or more, normal has no preference.
     A target, not a guarantee."""
 
@@ -406,7 +432,8 @@ class OverworldOpening(Choice):
 
 
 class OverworldEncounterScaling(Toggle):
-    """Procedural maps: West Hyrule areas behind an item gate (Hammer, Flute, Boots)
+    """Procedural maps only. Ignored on other maps.
+    West Hyrule areas behind an item gate (Hammer, Flute, Boots)
     use the stronger East Hyrule encounter scenes."""
 
     display_name = "Overworld Encounter Scaling"
@@ -482,7 +509,7 @@ class StartingAttackLevel(Range):
 class StartingMagicLevel(Range):
     """What Magic level to start at.
 
-    Logic only uses it for spell costs:
+    With Magic Container Logic on, logic uses it for spell costs:
     Fairy needs 3 extra Magic pieces below level 5,
     Thunder needs 6 below level 8 and 3 at level 8."""
 
@@ -558,6 +585,7 @@ class ZALiAOptions(PerGameCommonOptions):
     randomize_item_locations: RandomizeItemLocations
     shuffled_items: ShuffledItems
     remove_magical_key: RemoveMagicalKey
+    magic_container_logic: MagicContainerLogic
     spell_shuffle: SpellShuffle
     limit_obscure_locations: LimitObscureLocations
     dark_room_difficulty: DarkRoomDifficulty
@@ -646,6 +674,7 @@ groups = [
             RandomizeItemLocations,
             ShuffledItems,
             RemoveMagicalKey,
+            MagicContainerLogic,
             SpellShuffle,
             LimitObscureLocations,
             DarkRoomDifficulty,
@@ -669,20 +698,26 @@ groups = [
         [
             RandomizeOverworld,
             EntranceShuffle,
-            EntranceShufflePreserveGates,
             DisableTownTunnels,
-            DeathMountainLayout,
-            MazeIslandLayout,
+            OverworldClimate,
         ],
     ),
     OptionGroup(
-        "Overworld (Advanced)",
+        "Native Overworld",
         [
             OverworldWestStyle,
             OverworldEastStyle,
             OverworldDeathMountainStyle,
             OverworldMazeIslandStyle,
-            OverworldClimate,
+        ],
+        start_collapsed=True,
+    ),
+    OptionGroup(
+        "Procedural Overworld",
+        [
+            DeathMountainLayout,
+            MazeIslandLayout,
+            EntranceShufflePreserveGates,
             OverworldOpening,
             OverworldEncounterScaling,
         ],
